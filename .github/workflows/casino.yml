@@ -72,7 +72,19 @@ jobs:
           # quindi il link si pubblica subito e la pagina fissa aspetta da sola che risponda.
           pubblica() {
             URL=""
+            # 1) Pinggy (gratuito, senza account, via ssh): indirizzo subito raggiungibile; il tunnel gratuito dura 60 minuti,
+            #    quando si chiude il ciclo qui sotto lo riapre e aggiorna url.json
+            : > /tmp/cf.log
+            nohup ssh -p 443 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -R0:localhost:8080 free.pinggy.io > /tmp/cf.log 2>&1 < /dev/null &
+            CF=$!
+            for i in $(seq 1 30); do URL=$(grep -o 'https://[a-z0-9.-]*\.pinggy\.link' /tmp/cf.log | head -1); [ -n "$URL" ] && break; sleep 2; done
+            if [ -n "$URL" ]; then
+              for i in $(seq 1 20); do curl -sf -m 5 -o /dev/null "$URL/api/info" && break; sleep 3; done
+            fi
+            # 2) riserva: Cloudflare (trycloudflare)
+            if [ -z "$URL" ]; then kill $CF 2>/dev/null; fi
             for t in 1 2 3; do
+              [ -n "$URL" ] && break
               : > /tmp/cf.log
               nohup ./cf tunnel --no-autoupdate --url http://localhost:8080 > /tmp/cf.log 2>&1 &
               CF=$!
