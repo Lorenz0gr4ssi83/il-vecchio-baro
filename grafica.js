@@ -1,5 +1,5 @@
 // Disegni vettoriali (SVG) di carte, dadi, ruote, rulli, tessere, avatar e grafici. Nessuna immagine esterna.
-import { tt, t, numero } from "./i18n.js";
+import { tt, t, numero } from "./i18n.js?v=mxp4ajd0";
 
 const SEMI = { S: "♠", H: "♥", D: "♦", C: "♣" };
 const NOME_VALORE = { T: "10" };

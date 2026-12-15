@@ -1,6 +1,6 @@
 // Il banco nel browser (versione su GitHub Pages): le stesse regole del server (lib/api.js),
 // con crediti, allievi e tornei salvati SOLO su questo dispositivo (localStorage).
-import { creaCasino } from "./lib/api.js";
+import { creaCasino } from "./lib/api.js?v=mxp4ajd0";
 
 const CHIAVE = "baro_casino_v1";
 const CREDITI_INIZIALI = 1000;
@@ -91,7 +91,7 @@ export function eventiLocali() {
 // palestra in un worker del browser, così la pagina non si blocca
 function eseguiPalestra(dati) {
   return new Promise((ok, ko) => {
-    const w = new Worker(new URL("./palestra-web.js", import.meta.url), { type: "module" });
+    const w = new Worker(new URL("./palestra-web.js?v=mxp4ajd0", import.meta.url), { type: "module" });
     const t = setTimeout(() => { w.terminate(); ko(new Error("palestra_troppo_lunga")); }, 180000);
     w.onmessage = (e) => { clearTimeout(t); w.terminate(); e.data.ok ? ok(e.data.risultati) : ko(new Error(e.data.errore)); };
     w.onerror = (e) => { clearTimeout(t); w.terminate(); ko(new Error(e.message || "palestra")); };

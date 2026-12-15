@@ -2,7 +2,7 @@
 // Chi crea il tavolo fa da banco (il tavolo gira nel suo browser); gli amici entrano con un codice d'invito
 // e rimandano un codice di risposta. I crediti di ognuno restano sul suo dispositivo: chi entra porta gettoni
 // dal suo saldo e li riprende quando si alza.
-import { LINGUA } from "./i18n.js";
+import { LINGUA } from "./i18n.js?v=mxp4ajd0";
 const T = (it, en) => (LINGUA === "it" ? it : en);
 
 // server STUN pubblico: serve solo a trovare la strada tra i due browser, non vi passa nessun dato del gioco
