@@ -173,7 +173,7 @@ async function api(req, res, url) {
   }
 
   // giochi contro il banco
-  let r = p.match(/^\/api\/gioco\/([a-z0-9_]+)(?:\/(nuova|agisci|allievo))?$/);
+  let r = p.match(/^\/api\/gioco\/([a-z0-9_]+)(?:\/(nuova|agisci|allievo|allievo-inizia|mossa-allievo|situazione))?$/);
   if (r) {
     const [, gid, cosa] = r;
     if (!giochi[gid]) throw new Error("gioco_inesistente");
@@ -181,12 +181,17 @@ async function api(req, res, url) {
     if (cosa === "nuova" && m === "POST") return json(res, 200, partite.nuova(g, gid, corpo.puntate || []));
     if (cosa === "agisci" && m === "POST") return json(res, 200, partite.agisci(g, gid, String(corpo.azione || "")));
     if (cosa === "allievo" && m === "POST") return json(res, 200, partite.allievo(g, gid, profiloAttivo(g)));
+    // per "La mia IA": l'allievo punta, l'IA del giocatore (nel suo browser) sceglie le mosse; se non risponde muove l'allievo
+    if (cosa === "allievo-inizia" && m === "POST") return json(res, 200, partite.iniziaAllievo(g, gid, profiloAttivo(g)));
+    if (cosa === "mossa-allievo" && m === "POST") return json(res, 200, partite.mossaAllievo(g, gid, profiloAttivo(g)));
+    if (cosa === "situazione" && m === "GET") return json(res, 200, partite.situazione(g, gid) || {});
   }
 
   // tavoli tra giocatori
-  r = p.match(/^\/api\/tavolo\/([a-z0-9_]+)\/(siedi|alzati|agisci|allievo)$/);
+  r = p.match(/^\/api\/tavolo\/([a-z0-9_]+)\/(siedi|alzati|agisci|allievo|mossa-allievo)$/);
   if (r && m === "POST") {
     const [, tid, cosa] = r;
+    if (cosa === "mossa-allievo") return json(res, 200, stanze.mossaAllievo(g, tid));
     if (cosa === "siedi") return json(res, 200, stanze.siedi(g, tid, corpo.gettoni));
     if (cosa === "alzati") return json(res, 200, stanze.alzati(g, tid));
     if (cosa === "agisci") return json(res, 200, stanze.agisci(g, tid, corpo.azione || {}));
@@ -247,10 +252,12 @@ async function api(req, res, url) {
   // tornei
   if (p === "/api/tornei" && m === "GET") return json(res, 200, { tornei: tornei.elenco(), giochi: GIOCHI_TORNEO.filter((x) => (x === "blackjack" ? giochi.blackjack : tavoli[x])), quote: QUOTE, posti: POSTI_TORNEO });
   if (p === "/api/tornei" && m === "POST") return json(res, 200, tornei.crea(g, corpo.gioco, corpo.quota));
-  r = p.match(/^\/api\/tornei\/(\d+)\/(iscrivi|ritira|avvia|vista)$/);
+  r = p.match(/^\/api\/tornei\/(\d+)\/(iscrivi|ritira|avvia|vista|mossa)$/);
   if (r) {
     const [, id, cosa] = r;
-    if (cosa === "iscrivi" && m === "POST") return json(res, 200, tornei.iscrivi(g, id, corpo.versione || g.allievoAttivo));
+    if (cosa === "iscrivi" && m === "POST") return json(res, 200, tornei.iscrivi(g, id, corpo.versione || g.allievoAttivo, !!corpo.ia));
+    // risposta dell'IA del maestro (dal suo browser) alla richiesta di mossa del torneo
+    if (cosa === "mossa" && m === "POST") return json(res, 200, tornei.rispostaIA(g, id, corpo.rid, corpo.mossa || {}));
     if (cosa === "ritira" && m === "POST") return json(res, 200, tornei.ritira(g, id, corpo.versione));
     if (cosa === "avvia" && m === "POST") return json(res, 200, tornei.avvia(g, id));
     if (cosa === "vista" && m === "GET") return json(res, 200, { torneo: tornei.pubblico(id), vista: tornei.vista(id, k) });

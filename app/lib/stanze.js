@@ -37,6 +37,8 @@ export function creaStanze(archivio, tavoli, eventi, rngFn, profiloDi) {
       return {
         tavolo: st.id, vista, mioPosto: mio ? mio.id : null, mioTurno: !!mio && turno === mio.id,
         azioni: mio && turno === mio.id ? inChiaro(mod.azioni(st.tav, mio.id)) : [],
+        // per "La mia IA": solo quello che questo giocatore può sapere
+        info: mio && turno === mio.id ? (() => { try { return mod.infoDecisione(st.tav, mio.id); } catch { return null; } })() : null,
         allievoAttivo: mio ? !!mio.allievo : false, scadenza: mio && turno === mio.id ? st.scadenza : null,
         bot: Object.values(st.posti).filter((p) => p.bot).map((p) => p.id),
       };
@@ -235,6 +237,20 @@ export function creaStanze(archivio, tavoli, eventi, rngFn, profiloDi) {
       const p = Object.values(st.posti).find((x) => x.chi === archivio.chiave(g.nome));
       if (!p) throw new Error("non_seduto");
       p.allievo = !!attivo;
+      pubblica(st);
+      programma(st, 300);
+      return { ok: true };
+    },
+    // l'IA del giocatore non ha risposto bene o in tempo: muove subito l'allievo con le regole della bottega
+    mossaAllievo(g, id) {
+      const st = stanza(id);
+      const p = Object.values(st.posti).find((x) => x.chi === archivio.chiave(g.nome));
+      if (!p) throw new Error("non_seduto");
+      const mod = tavoli[id];
+      if (!st.inMano || mod.turno(st.tav) !== p.id) throw new Error("non_tocca_a_te");
+      const d = mossaTavolo(profiloDi(g), mod.infoDecisione(st.tav, p.id), lezioniSbloccate(g.xp || 0), rngFn(), st.memoria);
+      st.tav = mod.agisci(st.tav, p.id, valida(mod, st, p.id, d), rngFn());
+      st.scadenza = null;
       pubblica(st);
       programma(st, 300);
       return { ok: true };

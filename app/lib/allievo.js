@@ -89,6 +89,7 @@ export function profiloBase(nome = "Versione 1") {
     blackjack: { tabella: tabellaBase(), conteggio: false, scalaPuntate: 4 },
     poker: { soglie: { presto: 15, medio: 22, tardi: 35, bui: 28 }, rilancioForte: 70 },
     regole: [],
+    appunti: "",
   };
 }
 
@@ -104,7 +105,7 @@ function soloChiavi(obj, ammesse, dove) {
 
 // Controlla un profilo arrivato dall'editor e ne restituisce una copia pulita. Lancia Error se c'è qualcosa di non ammesso.
 export function validaProfilo(p) {
-  soloChiavi(p, ["nome", "carattere", "blackjack", "poker", "regole"], "profilo");
+  soloChiavi(p, ["nome", "carattere", "blackjack", "poker", "regole", "appunti"], "profilo");
   const nome = String(p.nome || "").trim().slice(0, 30);
   if (!nome) throw new Error("valore_non_valido:nome");
   soloChiavi(p.carattere, ["aggressivita", "bluff", "prudenza", "capitale"], "carattere");
@@ -145,7 +146,9 @@ export function validaProfilo(p) {
       throw new Error("valore_non_valido:regole." + i);
     return { se: { cosa: r.se.cosa, op: r.se.op, valore: intero(r.se.valore, -100, 1000, "regole") }, allora: r.allora };
   });
-  return { nome, carattere, blackjack, poker, regole };
+  // appunti: le lezioni scritte dal maestro o dalla sua IA (solo testo, non cambiano le regole dei giochi)
+  const appunti = String(p.appunti || "").slice(0, 3000);
+  return { nome, carattere, blackjack, poker, regole, appunti };
 }
 
 // ---------------------------------------------------------------------------------------------

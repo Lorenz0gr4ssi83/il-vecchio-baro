@@ -24,7 +24,7 @@ export function creaTornei(archivio, giochi, tavoli, eventi, rngFn) {
   const trova = (id) => { const t = s.tornei.find((x) => x.id === Number(id)); if (!t) throw new Error("torneo_inesistente"); return t; };
   const pubblico = (t) => ({
     id: t.id, gioco: t.gioco, quota: t.quota, posti: POSTI_TORNEO, stato: t.stato, creato: t.creato, creatore: t.creatore,
-    iscritti: t.iscritti.map((i) => ({ nome: i.nome, maestro: i.maestro || null, bot: !!i.bot, livello: i.livello || null, versione: i.versione || null })),
+    iscritti: t.iscritti.map((i) => ({ nome: i.nome, maestro: i.maestro || null, bot: !!i.bot, livello: i.livello || null, versione: i.versione || null, ia: !!i.ia })),
     montepremi: t.montepremi, classifica: t.classifica || null, mano: t.mano || 0, livelloBui: t.livelloBui || 1,
   });
   const avvisa = (t) => { eventi.tutti("tornei", { torneo: pubblico(t) }); archivio.salva(); };
@@ -41,7 +41,7 @@ export function creaTornei(archivio, giochi, tavoli, eventi, rngFn) {
     return pubblico(t);
   }
 
-  function iscrivi(g, id, versione) {
+  function iscrivi(g, id, versione, ia = false) {
     const t = trova(id);
     if (t.stato !== "iscrizioni") throw new Error("iscrizioni_chiuse");
     if (t.iscritti.length >= POSTI_TORNEO) throw new Error("torneo_pieno");
@@ -54,7 +54,7 @@ export function creaTornei(archivio, giochi, tavoli, eventi, rngFn) {
     archivio.movimento(g, -t.quota, "torneo " + t.id);
     archivio.stato.banco -= t.quota;
     t.montepremi += t.quota;
-    t.iscritti.push({ chi, maestro: g.nome, nome: g.nome + " · " + profilo.nome, versione: profilo.nome, profilo: structuredClone(profilo), lezioni: lezioniSbloccate(g.xp || 0) });
+    t.iscritti.push({ chi, maestro: g.nome, nome: g.nome + " · " + profilo.nome, versione: profilo.nome, profilo: structuredClone(profilo), lezioni: lezioniSbloccate(g.xp || 0), ia: !!ia });
     avvisa(t);
     return pubblico(t);
   }
@@ -97,7 +97,7 @@ export function creaTornei(archivio, giochi, tavoli, eventi, rngFn) {
     t.eliminati = [];
     t.livelloBui = 1;
     t.diario = [];
-    const g0 = { rng, memoria: {} };
+    const g0 = { rng, memoria: {}, subito: !!opzioni.subito };
     if (t.gioco === "blackjack") preparaBlackjack(t, g0);
     else preparaPoker(t, g0);
     inCorso[t.id] = g0;
@@ -168,11 +168,48 @@ export function creaTornei(archivio, giochi, tavoli, eventi, rngFn) {
     const chi = mod.turno(g0.tav);
     const isc = t.iscritti.find((i) => i.posto === chi);
     const info = mod.infoDecisione(g0.tav, chi);
-    let d = isc && !isc.bot
+    const az = mod.azioni(g0.tav, chi);
+    // "La mia IA": la mossa la decide l'IA del maestro nel suo browser (se è collegato); altrimenti le regole
+    const daIA = isc && !isc.bot ? mossaDaIA(t, g0, isc, t.gioco, { info }, az) : null;
+    if (daIA === "attesa") return;
+    let d = daIA || (isc && !isc.bot
       ? mossaTavolo(isc.profilo, info, isc.lezioni, g0.rng, g0.memoria)
-      : decisioneBot(mod, info, isc ? isc.livello : "esperto", g0.rng, g0.memoria);
-    d = validaAzione(mod.azioni(g0.tav, chi), d);
+      : decisioneBot(mod, info, isc ? isc.livello : "esperto", g0.rng, g0.memoria));
+    d = validaAzione(az, d);
     g0.tav = mod.agisci(g0.tav, chi, d, g0.rng);
+  }
+
+  // Chiede una mossa all'IA del maestro. Restituisce: null (decidono le regole), "attesa" (risposta in arrivo)
+  // oppure la mossa ricevuta. Mai più di ATTESA_IA ms: il torneo non si blocca.
+  const ATTESA_IA = 6000;
+  let prossimaRichiesta = 1;
+  function mossaDaIA(t, g0, isc, gioco, situazione, azioni) {
+    if (!isc.ia || g0.subito || !eventi.collegati().has(isc.chi)) { g0.attesa = null; return null; }
+    const a = g0.attesa;
+    if (a && a.posto === isc.posto) {
+      if (a.risposta) { g0.attesa = null; g0.mosseIA = (g0.mosseIA || 0) + 1; return a.risposta; }
+      if (Date.now() > a.scade) { g0.attesa = null; g0.ripieghi = (g0.ripieghi || 0) + 1; return null; }
+      return "attesa";
+    }
+    const rid = prossimaRichiesta++;
+    g0.attesa = { rid, posto: isc.posto, chi: isc.chi, scade: Date.now() + ATTESA_IA, risposta: null, azioni };
+    eventi.a(isc.chi, "ia_mossa", inChiaro({ torneo: t.id, rid, gioco, allievo: isc.nome, situazione, azioni, carattere: isc.profilo.carattere, scadeTra: ATTESA_IA }));
+    return "attesa";
+  }
+
+  function rispostaIA(g, id, rid, mossa) {
+    const t = trova(id);
+    const g0 = inCorso[t.id];
+    const a = g0 && g0.attesa;
+    if (!a || a.rid !== Number(rid) || a.chi !== archivio.chiave(g.nome)) throw new Error("richiesta_scaduta");
+    const scelta = a.azioni.find((x) => x.id === mossa?.id);
+    if (!scelta) throw new Error("azione_non_ammessa");
+    const m = { id: scelta.id };
+    if (scelta.min !== undefined && mossa.importo !== undefined) m.importo = Math.max(scelta.min, Math.min(scelta.max ?? Infinity, Math.round(Number(mossa.importo)) || scelta.min));
+    if (scelta.carte && Array.isArray(mossa.carte)) m.carte = mossa.carte.map(String).slice(0, 5);
+    a.risposta = m;
+    programma(t, 50); // la mossa si gioca subito
+    return { ok: true };
   }
 
   function validaAzione(az, d) {
@@ -213,33 +250,54 @@ export function creaTornei(archivio, giochi, tavoli, eventi, rngFn) {
     return Math.min(gettoni, unita);
   }
 
+  // Un passo del blackjack: o si apre la mano del prossimo posto (puntata con le regole dell'allievo),
+  // o si gioca UNA decisione (regole, bot oppure "La mia IA" del maestro), o si chiude la mano.
   function passoBlackjack(t, g0) {
     const mod = giochi.blackjack;
-    if (g0.giro >= MANI_BJ) return chiudi(t, g0, g0.gettoni);
-    const i = t.iscritti[g0.prossimo];
-    const gettoni = g0.gettoni[i.posto];
-    if (gettoni >= 10) {
+    if (!g0.manoBJ) {
+      if (g0.giro >= MANI_BJ) return chiudi(t, g0, g0.gettoni);
+      const i = t.iscritti[g0.prossimo];
+      const gettoni = g0.gettoni[i.posto];
+      if (gettoni < 10) return avanzaPostoBJ(t, g0);
       const imp = Math.max(mod.min || 1, Math.min(mod.max || 500, puntataBjTorneo(i, gettoni, g0.sabot, g0.rng)));
-      let st = mod.nuova(g0.rng, [{ tipo: mod.scommesse[0].id, importo: imp }], g0.sabot ? { sabot: g0.sabot } : {});
-      let pagato = imp;
-      let giri = 0;
-      while (!st.finito && giri++ < 40) {
-        const az = mod.azioni(st);
-        let a;
-        const info = mod.infoDecisione(st);
-        if (i.bot) {
-          a = i.livello === "principiante" && g0.rng.num() < 0.3 ? g0.rng.scegli(az).id : mossaBlackjack(profiloBot(i.livello), info);
-        } else a = mossaBlackjack(i.profilo, info);
-        let scelta = az.find((x) => x.id === a) || az.find((x) => x.id === mod.strategia(st)) || az[0];
-        if ((scelta.costo || 0) > gettoni - pagato) scelta = az.find((x) => !x.costo) || scelta;
-        pagato += scelta.costo || 0;
-        st = mod.agisci(st, scelta.id, g0.rng);
-      }
-      const e = mod.esito(st);
-      g0.gettoni[i.posto] = gettoni - pagato + Math.floor(e.restituito || 0);
-      if (st.sabot) g0.sabot = st.sabot;
-      g0.ultime[i.posto] = { vista: mod.vista(st), netto: Math.floor(e.restituito || 0) - pagato };
+      const st = mod.nuova(g0.rng, [{ tipo: mod.scommesse[0].id, importo: imp }], g0.sabot ? { sabot: g0.sabot } : {});
+      g0.manoBJ = { posto: i.posto, st, pagato: imp, gettoni, giri: 0 };
+      if (st.finito) return chiudiManoBJ(t, g0);
+      return;
     }
+    const mb = g0.manoBJ;
+    const i = t.iscritti.find((x) => x.posto === mb.posto);
+    const az = mod.azioni(mb.st);
+    const info = mod.infoDecisione(mb.st);
+    let a = null;
+    if (!i.bot) {
+      const daIA = mossaDaIA(t, g0, i, "blackjack", { info, vista: mod.vista(mb.st) }, az);
+      if (daIA === "attesa") return;
+      if (daIA) a = daIA.id;
+    }
+    if (!a) {
+      if (i.bot) a = i.livello === "principiante" && g0.rng.num() < 0.3 ? g0.rng.scegli(az).id : mossaBlackjack(profiloBot(i.livello), info);
+      else a = mossaBlackjack(i.profilo, info);
+    }
+    let scelta = az.find((x) => x.id === a) || az.find((x) => x.id === mod.strategia(mb.st)) || az[0];
+    if ((scelta.costo || 0) > mb.gettoni - mb.pagato) scelta = az.find((x) => !x.costo) || scelta;
+    mb.pagato += scelta.costo || 0;
+    mb.st = mod.agisci(mb.st, scelta.id, g0.rng);
+    if (mb.st.finito || ++mb.giri > 40) chiudiManoBJ(t, g0);
+  }
+
+  function chiudiManoBJ(t, g0) {
+    const mod = giochi.blackjack;
+    const mb = g0.manoBJ;
+    const e = mod.esito(mb.st);
+    g0.gettoni[mb.posto] = mb.gettoni - mb.pagato + Math.floor(e.restituito || 0);
+    if (mb.st.sabot) g0.sabot = mb.st.sabot;
+    g0.ultime[mb.posto] = { vista: mod.vista(mb.st), netto: Math.floor(e.restituito || 0) - mb.pagato };
+    g0.manoBJ = null;
+    avanzaPostoBJ(t, g0);
+  }
+
+  function avanzaPostoBJ(t, g0) {
     g0.prossimo++;
     if (g0.prossimo >= t.iscritti.length) { g0.prossimo = 0; g0.giro++; t.mano = g0.giro; }
   }
@@ -342,7 +400,7 @@ export function creaTornei(archivio, giochi, tavoli, eventi, rngFn) {
       const ordine = (t) => (t.stato === "in_corso" ? 0 : t.stato === "iscrizioni" ? 1 : 2);
       return [...s.tornei].sort((a, b) => ordine(a) - ordine(b) || b.id - a.id).map(pubblico);
     },
-    crea, iscrivi, ritira,
+    crea, iscrivi, ritira, rispostaIA,
     avvia(g, id, opzioni) { const r = avviaBase(g, id, opzioni); calendario(); avvisaTutti(); return r; },
     vista(id, chi) { const t = trova(id); const g0 = inCorso[t.id]; return g0 ? inChiaro({ id: t.id, ...vistaTorneo(t, g0, chi) }) : { id: t.id, finito: t.stato !== "iscrizioni", classifica: t.classifica }; },
     pubblico: (id) => pubblico(trova(id)),

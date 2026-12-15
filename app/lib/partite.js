@@ -90,6 +90,41 @@ export function creaPartite(archivio, giochi, rngFn) {
       if (nuovo.finito) chiudi(g, gid, nuovo);
       return risposta(g, gid, nuovo);
     },
+    // L'allievo (o l'IA del giocatore) inizia una partita: la puntata la decide l'allievo con le sue regole
+    iniziaAllievo(g, gid, profilo) {
+      const mod = gioco(gid);
+      const lez = lezioniSbloccate(g.xp || 0);
+      const c = contesto(g, gid);
+      let importo = puntata(profilo, g.crediti, lez, { min: mod.min || 1, max: mod.max || 500, carteUscite: null, mazzi: 6 });
+      if (c.sabot && profilo.blackjack.conteggio && lez.includes("conteggio")) {
+        const hilo = c.sabot.reduce((s, x) => s + ("23456".includes(x[0]) ? 1 : "TJQKA".includes(x[0]) ? -1 : 0), 0);
+        const vero = -hilo / Math.max(0.5, c.sabot.length / 52);
+        importo = Math.min(mod.max || 500, g.crediti, importo * Math.max(1, Math.min(profilo.blackjack.scalaPuntate, Math.floor(vero))));
+      }
+      const base = (mod.puntateProva && mod.puntateProva[0]) || [{ tipo: mod.scommesse[0].id, importo }];
+      const puntate = base.map((x) => ({ ...x, importo: Math.max(mod.min || 1, Math.min(mod.max || 500, Math.floor(importo / base.length) || 1)) }));
+      return p.nuova(g, gid, puntate, true);
+    },
+    // Una sola mossa decisa dall'allievo con le regole della bottega (serve anche quando l'IA del giocatore non risponde)
+    mossaAllievo(g, gid, profilo) {
+      const mod = gioco(gid);
+      const stato = sess(g)[gid];
+      if (!stato) throw new Error("nessuna_partita");
+      const a = typeof mod.infoDecisione === "function" ? mossaBlackjack(profilo, mod.infoDecisione(stato)) : mod.strategia(stato);
+      const ammesse = mod.azioni(stato);
+      let scelta = ammesse.find((x) => x.id === a) || ammesse.find((x) => x.id === mod.strategia(stato)) || ammesse[0];
+      if ((scelta.costo || 0) > g.crediti) scelta = ammesse.find((x) => !x.costo) || scelta;
+      const r = p.agisci(g, gid, scelta.id);
+      r.mossa = inChiaro(scelta.nome);
+      return r;
+    },
+    // Quello che serve all'IA del giocatore per decidere (solo ciò che il giocatore vede)
+    situazione(g, gid) {
+      const mod = gioco(gid);
+      const stato = sess(g)[gid];
+      if (!stato) return null;
+      return { vista: inChiaro(mod.vista(stato)), info: typeof mod.infoDecisione === "function" ? mod.infoDecisione(stato) : null, regole: mod.regole };
+    },
     // L'allievo gioca una partita intera al posto del giocatore e racconta le mosse
     allievo(g, gid, profilo) {
       const mod = gioco(gid);

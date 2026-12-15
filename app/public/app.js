@@ -1,6 +1,7 @@
 // Il Vecchio Baro - interfaccia nel browser
 import { t, tt, errore, numero, LINGUA } from "./i18n.js";
 import { esc, avatar, AVATAR, zona, grafico, fiche, carta } from "./grafica.js";
+import { sezioneMiaIA, boxAllenamento, giocaPartitaIA, mossaTavoloIA, rispondiTorneo, iaAttiva, configIA } from "./miaia.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const app = $("#app");
@@ -13,6 +14,7 @@ const chatMsg = [];
 let vistaTavolo = null;
 let vistaTorneo = null;
 let scartiScelti = new Set();
+let tavoloIA = false; // ai tavoli tra giocatori decide la mia IA
 
 // ---------------------------------------------------------------- comunicazione col server
 async function api(percorso, corpo, metodo) {
@@ -61,6 +63,8 @@ function collegaEventi() {
     if (pagina().nome === "torneo" && Number(pagina().arg) === d.torneo.id) { torneoCorrente = d.torneo; disegnaTorneoVista(); }
     aggiornaIo();
   });
+  // un torneo chiede una mossa alla mia IA (solo se ho iscritto l'allievo con "decide la mia IA")
+  fonte.addEventListener("ia_mossa", (e) => { rispondiTorneo(IO, JSON.parse(e.data), api); });
   fonte.addEventListener("torneo_vista", (e) => {
     const d = JSON.parse(e.data);
     if (pagina().nome === "torneo" && Number(pagina().arg) === d.id) { vistaTorneo = d; disegnaTorneoVista(); }
@@ -250,7 +254,8 @@ function disegnaPuntate(finita) {
     <ul class="puntate-scelte">${puntateScelte.map((p, i) => `<li>${esc(tt(opzioni.find((s) => s.id === p.tipo)?.nome))}${p.valore !== undefined ? " · " + esc(Array.isArray(p.valore) ? p.valore.join(", ") : nomeScelta(p)) : ""}<b>${numero(p.importo)}</b><button class="piccolo secondario" data-togli="${i}">${t("togli")}</button></li>`).join("")}</ul>
     <div class="totale">${t("totalePuntato")}: <b>${numero(tot)}</b></div>
     <div class="bottoni"><button class="grande" id="gioca" ${tot ? "" : "disabled"}>${finita ? t("nuovaPartita") : t("gioca")}</button>
-    <button class="secondario" id="allievo-gioca">${t("faiGiocareAllievo")}</button></div>`;
+    <button class="secondario" id="allievo-gioca">${t("faiGiocareAllievo")}</button>
+    ${iaAttiva(IO) ? `<button class="secondario" id="ia-gioca">${t("faiGiocareIA")}</button>` : ""}</div>`;
   box.querySelectorAll("[data-imp]").forEach((b) => (b.onclick = () => ($("#imp").value = b.dataset.imp)));
   const numeriScelti = {};
   box.querySelectorAll("[data-numeri]").forEach((b) => (b.onclick = () => sceltaNumeri(opzioni.find((s) => s.id === b.dataset.numeri), (lista) => { numeriScelti[b.dataset.numeri] = lista; $(`#pv-${b.dataset.numeri}-info`).textContent = " " + lista.join(", "); })));
@@ -266,6 +271,13 @@ function disegnaPuntate(finita) {
   box.querySelectorAll("[data-togli]").forEach((b) => (b.onclick = () => { puntateScelte.splice(Number(b.dataset.togli), 1); disegnaPuntate(finita); }));
   $("#gioca").onclick = prova(async () => { const r = await api(`/api/gioco/${giocoInfo.id}/nuova`, { puntate: puntateScelte }); disegnaPartita(r); });
   $("#allievo-gioca").onclick = prova(async () => { const r = await api(`/api/gioco/${giocoInfo.id}/allievo`, {}); disegnaPartita(r); });
+  if ($("#ia-gioca")) $("#ia-gioca").onclick = prova(async () => {
+    $("#ia-gioca").disabled = true;
+    try {
+      const profilo = IO.allievi.find((a) => a.nome === IO.allievoAttivo) || IO.allievi[0];
+      disegnaPartita(await giocaPartitaIA(IO, giocoInfo.id, tt(giocoInfo.nome), profilo, api));
+    } finally { const b = $("#ia-gioca"); if (b) b.disabled = false; }
+  });
 }
 function nomeScelta(p) {
   const s = giocoInfo.scommesse.find((x) => x.id === p.tipo);
@@ -336,8 +348,13 @@ function disegnaPannelloTavolo() {
     return;
   }
   box.innerHTML = `<h2>${t("tuoPosto")}</h2><label class="spunta"><input type="checkbox" id="allievo-posto" ${vistaTavolo.allievoAttivo ? "checked" : ""}> ${t("allievoAlPosto")}</label>
+    ${iaAttiva(IO) ? `<label class="spunta"><input type="checkbox" id="ia-posto" ${tavoloIA ? "checked" : ""}> ${t("iaAlPosto")}</label>` : ""}
     <div id="azioni-tavolo" class="azioni colonna-azioni"></div><button class="secondario" id="alzati">${t("alzati")}</button>`;
-  $("#allievo-posto").onchange = prova(async (e) => { await api(`/api/tavolo/${id}/allievo`, { attivo: e.target.checked }); });
+  $("#allievo-posto").onchange = prova(async (e) => { if (e.target.checked && $("#ia-posto")) { $("#ia-posto").checked = false; tavoloIA = false; } await api(`/api/tavolo/${id}/allievo`, { attivo: e.target.checked }); });
+  if ($("#ia-posto")) $("#ia-posto").onchange = prova(async (e) => {
+    tavoloIA = e.target.checked;
+    if (tavoloIA) { $("#allievo-posto").checked = false; await api(`/api/tavolo/${id}/allievo`, { attivo: false }); mossaTavoloIA(IO, vistaTavolo, api); }
+  });
   $("#alzati").onclick = prova(async () => { await api(`/api/tavolo/${id}/alzati`, {}); aggiornaIo(); });
   disegnaAzioniTavolo();
 }
@@ -372,6 +389,8 @@ function disegnaTavoloVista() {
   const era = pannello && pannello.dataset.seduto;
   const ora = vistaTavolo.mioPosto ? "1" : "";
   if (pannello && era !== ora) { pannello.dataset.seduto = ora; disegnaPannelloTavolo(); } else disegnaAzioniTavolo();
+  // "decide la mia IA": quando tocca a me la mossa la sceglie la mia IA (se non risponde, l'allievo)
+  if (tavoloIA && vistaTavolo.mioTurno && iaAttiva(IO)) mossaTavoloIA(IO, vistaTavolo, api);
 }
 setInterval(() => { if (pagina().nome === "tavolo" && vistaTavolo?.mioTurno) { const p = $(".tempo"); if (p && vistaTavolo.scadenza) p.textContent = t("tuoTurno") + " · " + Math.max(0, Math.round((vistaTavolo.scadenza - Date.now()) / 1000)) + " " + t("secondi"); } }, 1000);
 
@@ -413,6 +432,8 @@ function disegnaBottega() {
       ${cursore("poker.rilancioForte", p.poker.rilancioForte, 30, 100, t("rilancioForte"))}
       <h2>${t("regoleSeAllora")}</h2><div id="regole">${p.regole.map((r, i) => rigaRegola(r, i)).join("")}</div>
       <button class="secondario piccolo" id="agg-regola" ${p.regole.length >= 12 ? "disabled" : ""}>${t("aggiungiRegola")}</button>
+      <label>${t("appunti")}<textarea id="appunti" rows="5" maxlength="3000">${esc(p.appunti || "")}</textarea></label>
+      <section class="allena" id="box-allena-bottega"></section>
     </section>
     <section class="pannello"><h2>${t("tabellaBJ")}</h2><p class="spiega">${t("tabellaSpiega")}</p>
       <label class="spunta"><input type="checkbox" id="conta" ${p.blackjack.conteggio ? "checked" : ""}> ${t("conteggioCarte")}${lucchetto("conteggio")}</label>
@@ -433,6 +454,9 @@ function disegnaBottega() {
     bozza.blackjack.tabella[parte][r][b] = nuova; td.textContent = nuova; td.className = "m-" + nuova;
   }));
   $("#conta").onchange = (e) => (bozza.blackjack.conteggio = e.target.checked);
+  $("#appunti").oninput = (e) => (bozza.appunti = e.target.value);
+  { const ultima = JSON.parse(sessionStorage.getItem("baro_ultima_palestra") || "null");
+    apriAllenamento($("#box-allena-bottega"), bozza.nome, ultima || t("nessunaPalestra")); }
   $("#nome-ver").oninput = (e) => (bozza.nome = e.target.value);
   c.querySelectorAll("[data-ver]").forEach((b) => (b.onclick = () => { bozza = structuredClone(IO.allievi.find((a) => a.nome === b.dataset.ver)); disegnaBottega(); }));
   c.querySelectorAll("[data-regola-campo]").forEach((el) => (el.onchange = () => {
@@ -504,7 +528,23 @@ function disegnaRisultatiPalestra(r) {
       : `<tr><td>${t("maniGiocate")}</td>${r.risultati.map((x) => `<td>${pct(x.maniGiocatePct)}</td>`).join("")}</tr><tr><td>${t("maniVinte")}</td>${r.risultati.map((x) => `<td>${pct(x.maniVintePct)}</td>`).join("")}</tr>`}
     <tr><td>${t("ricariche")}</td>${r.risultati.map((x) => `<td>${numero(x.ricariche)}</td>`).join("")}</tr></table>
     ${r.risultati[0].erroriTipici?.length ? `<h3>${t("erroriTipici")}</h3><ul>${r.risultati[0].erroriTipici.map((e) => `<li>${esc(e.situazione)} · ${numero(e.volte)}</li>`).join("")}</ul>` : ""}
-    <p>${t("esperienzaGuadagnata")}: <b>+${numero(r.guadagno)}</b> (${t("esperienza")} ${numero(r.xp)})</p>`;
+    <p>${t("esperienzaGuadagnata")}: <b>+${numero(r.guadagno)}</b> (${t("esperienza")} ${numero(r.xp)})</p>
+    <section class="allena" id="box-allena"></section>`;
+  // risultati senza le curve, per l'IA (e conservati per la Bottega)
+  const sintesi = r.risultati.map(({ curva, ...resto }) => resto);
+  sessionStorage.setItem("baro_ultima_palestra", JSON.stringify(sintesi));
+  apriAllenamento($("#box-allena"), r.risultati[0].versione, sintesi);
+}
+
+// box "Allena con la mia IA" (API o copia-incolla) per una versione dell'allievo
+async function apriAllenamento(box, nomeVersione, risultati) {
+  if (!box) return;
+  if (!SCHEMA) SCHEMA = await api("/api/allievo/schema");
+  const profilo = IO.allievi.find((a) => a.nome === nomeVersione) || IO.allievi[0];
+  boxAllenamento(box, {
+    io: IO, profilo, risultati, schema: SCHEMA, avviso,
+    salva: async (nuovo) => { IO = await api("/api/allievo", { profilo: nuovo }); },
+  });
 }
 
 // ---------------------------------------------------------------- tornei
@@ -520,16 +560,18 @@ async function disegnaTornei() {
     <section class="pannello largo"><h2>${t("tornei")}</h2>${info.tornei.map((x) => schedaTorneo(x)).join("") || `<p class="vuoto">${t("nessuno")}</p>`}</section></div>`;
   $("#tcrea").onclick = prova(async () => { await api("/api/tornei", { gioco: $("#tg").value, quota: Number($("#tq").value) }); disegnaTornei(); });
   corpo.querySelectorAll("[data-iscrivi]").forEach((b) => (b.onclick = prova(async () => {
-    await api(`/api/tornei/${b.dataset.iscrivi}/iscrivi`, { versione: $("#tv-" + b.dataset.iscrivi).value }); aggiornaIo(); disegnaTornei();
+    await api(`/api/tornei/${b.dataset.iscrivi}/iscrivi`, { versione: $("#tv-" + b.dataset.iscrivi).value, ia: !!$("#tia-" + b.dataset.iscrivi)?.checked });
+    if ($("#tia-" + b.dataset.iscrivi)?.checked) avviso(t("iaTorneoSpiega"), "info"); aggiornaIo(); disegnaTornei();
   })));
   corpo.querySelectorAll("[data-avvia]").forEach((b) => (b.onclick = prova(async () => { await api(`/api/tornei/${b.dataset.avvia}/avvia`, {}); vai("torneo", b.dataset.avvia); })));
   corpo.querySelectorAll("[data-guarda]").forEach((b) => (b.onclick = () => vai("torneo", b.dataset.guarda)));
 }
 function schedaTorneo(x) {
   const liberi = 8 - x.iscritti.length;
-  const iscritti = x.iscritti.map((i) => `<li class="${i.bot ? "bot" : ""}">${esc(i.nome)}${i.bot ? ` <span class="etichetta-bot">BOT · ${t("livelli", i.livello)}</span>` : ""}</li>`).join("");
+  const iscritti = x.iscritti.map((i) => `<li class="${i.bot ? "bot" : ""}">${esc(i.nome)}${i.ia ? ` <span class="etichetta-ia">IA</span>` : ""}${i.bot ? ` <span class="etichetta-bot">BOT · ${t("livelli", i.livello)}</span>` : ""}</li>`).join("");
   let azioni = "";
   if (x.stato === "iscrizioni") azioni = `<div class="riga-azioni"><select id="tv-${x.id}">${IO.allievi.map((a) => `<option ${a.nome === IO.allievoAttivo ? "selected" : ""}>${esc(a.nome)}</option>`).join("")}</select>
+     ${iaAttiva(IO) ? `<label class="spunta"><input type="checkbox" id="tia-${x.id}"> ${t("iaTorneo")}</label>` : ""}
      <button data-iscrivi="${x.id}">${t("iscrivi")} (${x.quota})</button><button class="secondario" data-avvia="${x.id}" ${x.iscritti.length ? "" : "disabled"}>${t("avviaTorneo")}</button></div><p class="spiega">${t("avviaSpiega")}</p>`;
   else azioni = `<button class="secondario" data-guarda="${x.id}">${t("guarda")}</button>`;
   const classifica = x.classifica ? tabellaClassifica(x.classifica) : "";
@@ -586,8 +628,11 @@ async function schermoProfilo() {
   }).join("") || `<tr><td>${t("nessunaPartita")}</td></tr>`}</table></section>`);
   if (visibile("profilo", "allievo")) pann.push(`<section class="pannello"><h2>${t("versioni")}</h2><ul>${IO.allievi.map((a) => `<li>${esc(a.nome)}${a.nome === IO.allievoAttivo ? ` <span class="badge">${t("attiva")}</span>` : ""}</li>`).join("")}</ul>
     <h3>${t("lezioni")}</h3><p>${IO.lezioni.length} / 6</p></section>`);
+  // "La mia IA" è sempre visibile nel profilo (la scelta dell'IA è di ogni giocatore)
+  pann.unshift(`<section class="pannello largo" id="box-miaia"></section>`);
   $("#corpo").innerHTML = `<div class="barra-azioni"><button class="secondario piccolo" id="pers">${t("personalizza")}</button></div><div class="griglia-profilo">${pann.join("")}</div>`;
   $("#pers").onclick = bottonePersonalizza("profilo", PANNELLI_PROFILO, schermoProfilo);
+  sezioneMiaIA($("#box-miaia"), IO, avviso);
 }
 
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-vai]"); if (b && !b.onclick) vai(b.dataset.vai); });

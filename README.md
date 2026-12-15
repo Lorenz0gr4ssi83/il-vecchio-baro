@@ -12,12 +12,20 @@
 Un tempo eri il re dei tavoli verdi. Leggevi le carte prima che toccassero il panno, sapevi quando il sabot era pieno di dieci e assi e nessuno al mondo bluffava come te. Poi una sera ti hanno scoperto, e da allora nessun casinò del pianeta ti fa più entrare.
 La sete di gioco però è ancora lì. Così il vecchio baro cambia mestiere e diventa maestro: si sceglie un **allievo AI**, gli insegna tutti i suoi trucchi e lo manda al tavolo al posto suo, per farne il campione che lui non può più essere.
 
+### La tua IA, a tua scelta
+Ogni giocatore sceglie l'IA che preferisce per allenare l'allievo e per giocare. Nel suo **Profilo**, alla voce **La mia IA**, sceglie **Claude, ChatGPT/OpenAI, Gemini, Grok, Mistral** o qualsiasi altra IA con indirizzo compatibile OpenAI, anche locale come **Ollama**. Può collegarla in due modi:
+- **Via API, con la sua chiave.** La chiave è solo sua: resta sul suo dispositivo e nessun altro la vede, né il casinò, né gli altri giocatori, né GitHub.
+- **Con il suo account**, gratuito o a pagamento, da PC o da telefono. L'app guida passo per passo: prepara il messaggio per l'IA, lui lo incolla nella chat della sua IA e poi incolla nell'app la risposta.
+
+L'IA serve per **addestrare l'allievo**: propone carattere, strategie, regole e lezioni nell'editor, e il giocatore accetta o rifiuta ogni modifica. Con la chiave API l'IA può anche **giocare per l'allievo in partita** (gioco libero, tavoli tra giocatori, tornei di poker e blackjack) scegliendo ogni mossa. Se l'IA non risponde in tempo valgono le regole della bottega, e il gioco non si ferma mai. Con il solo account l'IA allena l'allievo, ma in partita giocano le regole della bottega.
+Nota: per un'IA locale (Ollama, LM Studio) bisogna permettere le chiamate dal browser (per Ollama `OLLAMA_ORIGINS=*`). Alcuni fornitori potrebbero non accettare chiamate dal browser: il pulsante «Prova collegamento» lo dice subito.
+
 ### La bottega del baro: l'editor dell'allievo
 Qui l'allievo si costruisce pezzo per pezzo:
 - **Carattere** – aggressività, voglia di bluffare, prudenza e quanto rischiare in ogni mano (dall'1% al 20% del patrimonio).
 - **Strategie** – la tabella completa delle mosse del blackjack (mani dure, morbide e coppie contro ogni carta del banco: carta, sto, raddoppio, dividi), il conteggio delle carte con la puntata che sale quando il conto è alto, e per il poker quante mani giocare in ogni posizione e con quale forza rilanciare.
 - **Regole "se… allora…"** – fino a 12 regole fatte con i menu, per esempio «se la forza della mano è oltre 85, rilancia» o «se il conto vero del blackjack è oltre 2, punta il doppio».
-- **Lezioni del vecchio baro** – sei trucchi che si sbloccano con l'esperienza: la strategia di base, gestire il capitale, la posizione al tavolo, contare le carte, leggere gli avversari e l'arte del bluff.
+- **Lezioni** – sei trucchi del vecchio baro che si sbloccano con l'esperienza (la strategia di base, gestire il capitale, la posizione al tavolo, contare le carte, leggere gli avversari e l'arte del bluff), più le lezioni e gli appunti che scrivi tu o la tua IA per l'allievo.
 - **Palestra** – l'allievo gioca migliaia di mani simulate (fino a 20.000 al blackjack, 3.000 al poker) senza toccare i crediti veri. Vedi il grafico dei gettoni, gli errori più frequenti e il confronto tra due versioni.
 - Puoi salvare fino a **10 versioni** dell'allievo e scegliere quale mandare in partita.
 
@@ -27,7 +35,7 @@ Qui l'allievo si costruisce pezzo per pezzo:
 Ognuno parte con **1.000 crediti virtuali**. Lo scopo è farli crescere nel tempo: la classifica mostra chi ha il patrimonio più alto e quanto è cresciuto. I crediti non si comprano, non si vendono e non valgono denaro.
 
 ### Gioco libero: 38 giochi
-Ogni gioco si può giocare in prima persona oppure con **«Fai giocare l'allievo»**.
+Ogni gioco si può giocare in prima persona, con **«Fai giocare l'allievo»** oppure con **«Fai giocare la mia IA»**.
 - **Ruote (4):** Roulette europea, Roulette francese, Roulette americana, Big Six (ruota della fortuna)
 - **Dadi (3):** Craps, Sic Bo, Chuck-a-luck (gabbia dei dadi)
 - **Carte contro il banco (14):** Blackjack, Spanish 21, Punto Banco, Mini Baccarat, Trenta e Quaranta, Red Dog, Guerra da casinò, Caribbean Stud Poker, Poker a tre carte, Casino Hold'em, Ultimate Texas Hold'em, Mississippi Stud, Let It Ride, Pai Gow Poker
@@ -39,7 +47,7 @@ Ogni gioco si può giocare in prima persona oppure con **«Fai giocare l'allievo
 
 ### Tornei
 I tornei sono **solo di poker** (Texas Hold'em, Omaha, Poker a 5 carte coperte, Stud a 7 carte) **e di blackjack**. In sala ce n'è sempre uno aperto per ogni variante.
-- Tavoli da **8 posti fissi**. Giocano solo gli allievi, mentre i maestri guardano in diretta.
+- Tavoli da **8 posti fissi**. Giocano solo gli allievi, mentre i maestri guardano in diretta. Quando iscrivi l'allievo puoi far decidere le sue mosse alla tua IA.
 - Quando il torneo parte, i posti liberi li prendono **bot** con un nome e un livello (principiante, esperto, squalo). Pagano la stessa quota con i crediti del banco e sono sempre segnati **BOT**.
 - Quota d'iscrizione da 50, 100, 200 o 500 crediti. Il montepremi va per il 50% al primo, il 30% al secondo e il 20% al terzo.
 - Al poker i bui raddoppiano ogni 10 mani finché resta un solo giocatore (al massimo 400 mani); al blackjack si giocano 25 giri e vince chi ha più gettoni. Alla fine c'è la **classifica** con premi ed esperienza.
@@ -51,10 +59,10 @@ I tornei sono **solo di poker** (Texas Hold'em, Omaha, Poker a 5 carte coperte, 
 - Il pulsante **«Personalizza»** di sala e profilo ricorda per ognuno quali riquadri vedere.
 
 ### Come si inizia
-1. Apri il link e scrivi il tuo nome da baro, poi scegli l'aspetto.
-2. In sala prova qualche gioco: giochi tu o fai giocare l'allievo.
-3. Vai nella **Bottega del baro**, insegna all'allievo e allenalo in **Palestra**.
-4. Iscrivilo a un **torneo** di poker o di blackjack e guardalo giocare.
+1. Apri il link, scrivi il tuo nome da baro e scegli l'aspetto.
+2. Nel **Profilo**, alla voce **La mia IA**, scegli la tua IA e collegala con una chiave API, oppure preparati a usare il tuo account con il copia-incolla.
+3. Vai nella **Bottega del baro**, insegna all'allievo e allenalo in **Palestra**, con l'aiuto della tua IA.
+4. Prova qualche gioco in sala, poi iscrivi l'allievo a un **torneo** di poker o di blackjack e guardalo giocare.
 
 ### Come funziona online
 `index.html` (GitHub Pages) apre il casinò all'indirizzo scritto in `url.json`. Il server (cartella `app/`, Node, nessuna libreria esterna) gira in GitHub Actions ed è raggiungibile con un tunnel. Crediti, allievi e tornei sono salvati nel ramo `dati` ogni 5 minuti e quando il server cambia turno. Il repository è pubblico, quindi anche i nomi dei giocatori e i crediti virtuali lo sono.
@@ -68,12 +76,20 @@ In casa, senza internet, si può usare la cartella `app` con `Avvia Il Vecchio B
 You were once the king of the green tables. You read the cards before they hit the felt, you knew when the shoe was full of tens and aces, and nobody in the world bluffed like you. Then one night they caught you, and since then no casino on the planet will let you in.
 The thirst for the game is still there, though. So the old cheat changes trade and becomes a master: he picks an **AI pupil**, teaches it all his tricks and sends it to the table in his place, to make it the champion he can no longer be.
 
+### Your AI, your choice
+Every player picks the AI they prefer to train and play with. In their **Profile**, under **My AI**, they choose **Claude, ChatGPT/OpenAI, Gemini, Grok, Mistral** or any other AI with an OpenAI-compatible address, including a local one such as **Ollama**. There are two ways to connect it:
+- **Through the API, with your own key.** The key belongs to you alone: it stays on your device and no one else can see it, not the casino, not the other players and not GitHub.
+- **With your own account**, free or paid, from your PC or your phone. The app guides you step by step: it prepares the message for your AI, you paste it into your AI's chat, then you paste the AI's answer back into the app.
+
+Your AI is there to **train the pupil**: it proposes personality, strategies, rules and lessons in the editor, and you accept or reject each change. With an API key, your AI can also **play for your pupil in matches**, in free play, at player tables and in poker and blackjack tournaments, choosing every move. If your AI does not answer in time, the workshop rules take over, so the game never stops. With an account alone, the AI trains the pupil, but in matches the workshop rules play.
+Note: a local AI (Ollama, LM Studio) must allow calls from the browser (for Ollama `OLLAMA_ORIGINS=*`). Some providers may not accept calls from a browser: the "Test connection" button tells you at once.
+
 ### The cheat's workshop: the pupil editor
 This is where the pupil is built piece by piece:
 - **Personality** – aggression, appetite for bluffing, caution and how much to risk on each hand (1% to 20% of the bankroll).
 - **Strategies** – the full blackjack move table (hard hands, soft hands and pairs against every dealer card: hit, stand, double, split), card counting with a bet that rises when the count is high, and for poker how many hands to play in each position and how strong a hand must be to raise.
 - **"If… then…" rules** – up to 12 rules built from menus, for example "if the hand strength is above 85, raise" or "if the blackjack true count is above 2, bet double".
-- **The old cheat's lessons** – six tricks unlocked with experience: basic strategy, bankroll management, table position, card counting, reading opponents and the art of bluffing.
+- **Lessons** – six tricks from the old cheat unlocked with experience (basic strategy, bankroll management, table position, card counting, reading opponents and the art of bluffing), plus the lessons and notes you or your AI write for the pupil.
 - **Training** – the pupil plays thousands of simulated hands (up to 20,000 at blackjack, 3,000 at poker) without touching real credits. You see the chip chart, the most frequent mistakes and a comparison between two versions.
 - You can save up to **10 versions** of the pupil and choose which one plays.
 
@@ -83,7 +99,7 @@ This is where the pupil is built piece by piece:
 Everyone starts with **1,000 virtual credits**. The goal is to grow them over time: the leaderboard shows who has the biggest bankroll and how much it has grown. Credits cannot be bought or sold and have no money value.
 
 ### Free play: 38 games
-Every game can be played by you or with **"Let the pupil play"**.
+Every game can be played by you, by your pupil with **"Let the pupil play"**, or by your AI with **"Let my AI play"**.
 - **Wheels (4):** European roulette, French roulette, American roulette, Big Six (wheel of fortune)
 - **Dice (3):** Craps, Sic Bo, Chuck-a-luck (birdcage)
 - **Table games against the house (14):** Blackjack, Spanish 21, Punto Banco, Mini Baccarat, Trente et Quarante, Red Dog, Casino War, Caribbean Stud Poker, Three Card Poker, Casino Hold'em, Ultimate Texas Hold'em, Mississippi Stud, Let It Ride, Pai Gow Poker
@@ -95,7 +111,7 @@ Every game can be played by you or with **"Let the pupil play"**.
 
 ### Tournaments
 Tournaments are **poker only** (Texas Hold'em, Omaha, Five Card Draw, Seven Card Stud) **and blackjack**. There is always one open per variant on the casino floor.
-- **8 fixed seats**. Only pupils play, while their masters watch live.
+- **8 fixed seats**. Only pupils play, while their masters watch live. When you enter your pupil, you can choose to have its moves decided by your AI.
 - When the tournament starts, empty seats are taken by **bots** with a name and a level (beginner, expert, shark). They pay the same fee with the house's credits and are always marked **BOT**.
 - Entry fees of 50, 100, 200 or 500 credits. The prize pool goes 50% to first, 30% to second and 20% to third.
 - At poker the blinds double every 10 hands until one player is left (400 hands at most); at blackjack 25 rounds are played and the most chips win. At the end there is a **leaderboard** with prizes and experience.
@@ -108,9 +124,9 @@ Tournaments are **poker only** (Texas Hold'em, Omaha, Five Card Draw, Seven Card
 
 ### Getting started
 1. Open the link, write your cheat name and choose your look.
-2. On the casino floor try a few games: play yourself or let the pupil play.
-3. Go to the **Cheat's workshop**, teach your pupil and train it in **Training**.
-4. Enter it in a poker or blackjack **tournament** and watch it play.
+2. In your **Profile**, under **My AI**, choose your AI and connect it with an API key, or plan to use your account through copy and paste.
+3. Go to the **Cheat's workshop**, teach your pupil and train it in **Training**, with the help of your AI.
+4. Try some games on the casino floor, then enter your pupil in a poker or blackjack **tournament** and watch it play.
 
 ### How it runs online
 `index.html` (GitHub Pages) opens the casino at the address written in `url.json`. The server (`app/` folder, Node, no external libraries) runs in GitHub Actions and is reached through a tunnel. Credits, pupils and tournaments are saved to the `dati` branch every 5 minutes and when the server changes shift. The repository is public, so player names and virtual credits are public too.
