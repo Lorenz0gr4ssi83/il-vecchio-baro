@@ -42,7 +42,10 @@ jobs:
       - name: Casino online
         if: steps.turno.outputs.via == 'si'
         run: |
+          set +e
           ID=${{ github.run_id }}
+          # diagnosi: i log del server e del tunnel finiscono nel ramo "dati" (cartella log)
+          diagnosi() { mkdir -p dati/log; echo "$(date -u +%FT%TZ) $1" >> dati/log/turno.txt; cp /tmp/app.log /tmp/cf.log dati/log/ 2>/dev/null; spingi_dati "Diagnosi: $1"; }
           for d in pagina dati; do git -C $d config user.name "Il Vecchio Baro"; git -C $d config user.email "baro@users.noreply.github.com"; done
           # salva le modifiche del ramo "dati" (crediti, allievi, tornei)
           spingi_dati() {
@@ -63,6 +66,7 @@ jobs:
           avvia() { (cd pagina/app && PORTA=8080 HOST=127.0.0.1 CARTELLA_DATI=/tmp/dati nohup node server.js >> /tmp/app.log 2>&1 & echo $! > /tmp/app.pid); }
           avvia
           sleep 5
+          diagnosi "server avviato"
           curl -sL -o cf https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 && chmod +x cf
           pubblica() {
             : > /tmp/cf.log
@@ -73,11 +77,12 @@ jobs:
             for i in $(seq 1 60); do curl -sf -o /dev/null "$URL/api/info" && break; sleep 3; done
             echo "Link: $URL"
             for k in 1 2 3; do
-              git -C pagina pull -q --rebase || true
+              git -C pagina pull -q --rebase
               printf '{"url":"%s","da":"%s"}\n' "$URL" "$(date -u +%FT%TZ)" > pagina/url.json
-              git -C pagina add url.json; git -C pagina commit -qm "Link del casino" || true
-              git -C pagina push -q && break; sleep 5
+              git -C pagina add url.json; git -C pagina commit -qm "Link del casino"
+              git -C pagina push && break; sleep 5
             done
+            diagnosi "link $URL"
           }
           pubblica
           FINE=$(( $(date +%s) + 20400 ))
