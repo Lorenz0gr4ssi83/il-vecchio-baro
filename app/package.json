@@ -1,0 +1,8 @@
+{
+  "name": "il-vecchio-baro",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Il Vecchio Baro - Casinò AI tra amici, con crediti virtuali",
+  "main": "server.js"
+}

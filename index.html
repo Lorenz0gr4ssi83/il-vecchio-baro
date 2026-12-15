@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Il Vecchio Baro</title>
+<style>
+  body{font-family:Georgia,serif;background:radial-gradient(ellipse at top,#24563f,#0c1f17);color:#f3ead7;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;text-align:center}
+  h1{font-size:40px;margin:0 0 8px} p{font-family:system-ui,sans-serif;color:#e9dcc0}
+</style>
+</head>
+<body>
+<div><h1>Il Vecchio Baro</h1><p id="m"></p></div>
+<script>
+var it = ((navigator.languages && navigator.languages[0]) || navigator.language || "en").toLowerCase().indexOf("it") === 0;
+var M = document.getElementById("m");
+M.textContent = it ? "Apertura del casinò…" : "Opening the casino…";
+function vai(n){
+  fetch("url.json?t=" + Date.now(), {cache: "no-store"}).then(function(r){ return r.json(); }).then(function(d){
+    if (!d.url) throw 0;
+    return fetch(d.url + "/api/info", {cache: "no-store"}).then(function(r){ if (!r.ok) throw 0; location.replace(d.url + "/"); });
+  }).catch(function(){
+    M.textContent = it ? "Il casinò si sta avviando, ancora un attimo…" : "The casino is starting, just a moment…";
+    if (n < 90) setTimeout(function(){ vai(n + 1); }, 5000);
+    else M.textContent = it ? "Il casinò non risponde: riprova tra qualche minuto." : "The casino is not answering: try again in a few minutes.";
+  });
+}
+vai(0);
+</script>
+</body>
+</html>
