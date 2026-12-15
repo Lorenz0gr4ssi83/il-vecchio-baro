@@ -32,7 +32,7 @@ Qui l'allievo si costruisce pezzo per pezzo:
 **Il limite:** l'editor allena solo l'allievo. Il codice dei giochi non si tocca: nessuno vede le carte coperte o cambia il mazzo, e il server rifiuta qualsiasi modifica che non riguardi l'allievo.
 
 ### Crediti virtuali
-Ognuno parte con **1.000 crediti virtuali**. Lo scopo è farli crescere nel tempo: la classifica mostra chi ha il patrimonio più alto e quanto è cresciuto. I crediti non si comprano, non si vendono e non valgono denaro.
+Ognuno parte con **1.000 crediti virtuali**. Lo scopo è farli crescere nel tempo: nel profilo vedi il tuo patrimonio e quanto è cresciuto. I crediti non si comprano, non si vendono e non valgono denaro.
 
 ### Gioco libero: 38 giochi
 Ogni gioco si può giocare in prima persona, con **«Fai giocare l'allievo»** oppure con **«Fai giocare la mia IA»**.
@@ -53,7 +53,7 @@ I tornei sono **solo di poker** (Texas Hold'em, Omaha, Poker a 5 carte coperte, 
 - Al poker i bui raddoppiano ogni 10 mani finché resta un solo giocatore (al massimo 400 mani); al blackjack si giocano 25 giri e vince chi ha più gettoni. Alla fine c'è la **classifica** con premi ed esperienza.
 
 ### Tra amici, nel browser
-- **Multiplayer per circa 15 amici** insieme, con la chat e la lista di chi c'è e dove gioca.
+- **Tavoli con gli amici** tramite codice d'invito (vedi «Come funziona»), con la chat del tavolo.
 - È una **web app**: si apre dal browser del PC o del telefono, senza installare niente.
 - **Lingua automatica:** italiano se il dispositivo è in italiano, inglese in tutti gli altri casi.
 - Il pulsante **«Personalizza»** di sala e profilo ricorda per ognuno quali riquadri vedere.
@@ -64,9 +64,13 @@ I tornei sono **solo di poker** (Texas Hold'em, Omaha, Poker a 5 carte coperte, 
 3. Vai nella **Bottega del baro**, insegna all'allievo e allenalo in **Palestra**, con l'aiuto della tua IA.
 4. Prova qualche gioco in sala, poi iscrivi l'allievo a un **torneo** di poker o di blackjack e guardalo giocare.
 
-### Come funziona online
-`index.html` (GitHub Pages) apre il casinò all'indirizzo scritto in `url.json`. Il server (cartella `app/`, Node, nessuna libreria esterna) gira in GitHub Actions ed è raggiungibile con un tunnel. Crediti, allievi e tornei sono salvati nel ramo `dati` ogni 5 minuti e quando il server cambia turno. Il repository è pubblico, quindi anche i nomi dei giocatori e i crediti virtuali lo sono.
-In casa, senza internet, si può usare la cartella `app` con `Avvia Il Vecchio Baro.cmd` (serve Node.js).
+### Come funziona
+- Il casinò è un sito fisso su **GitHub Pages**, sempre acceso: si apre dal link e gira tutto nel browser, senza server e senza installare niente.
+- **Crediti, allievi, tornei e impostazioni restano sul tuo dispositivo** (nel browser). Se cambi telefono o PC riparti da capo; se cancelli i dati del browser li perdi.
+- **Giocare con gli amici:** in sala, nel riquadro **«Gioca con gli amici»**, chi vuole giocare sceglie il tavolo e crea un **codice d'invito**. L'amico lo incolla, l'app gli prepara un **codice di risposta** da rimandare; appena chi ha invitato lo incolla, l'amico è al tavolo. Il collegamento è diretto tra i due browser: chi ha creato il tavolo fa da banco e deve tenere l'app aperta. Chi entra porta gettoni dal suo saldo e li riprende quando si alza. Un invito vale per un amico: per altri amici si crea un invito nuovo.
+- Non c'è una classifica comune: ognuno vede la sua.
+- Per trovare la strada tra i due browser si usa un server STUN pubblico di Google; nessun dato del gioco passa da lì. In alcune reti molto chiuse (per esempio aziendali) il collegamento diretto può non riuscire.
+- Versione per la rete di casa: sul PC di Lorenzo resta anche `Avvia Il Vecchio Baro.cmd` (serve Node.js), con un solo banco per tutti.
 
 ---
 
@@ -96,7 +100,7 @@ This is where the pupil is built piece by piece:
 **The limit:** the editor trains only the pupil. The games' code cannot be changed: nobody sees face-down cards or touches the deck, and the server rejects any change that is not about the pupil.
 
 ### Virtual credits
-Everyone starts with **1,000 virtual credits**. The goal is to grow them over time: the leaderboard shows who has the biggest bankroll and how much it has grown. Credits cannot be bought or sold and have no money value.
+Everyone starts with **1,000 virtual credits**. The goal is to grow them over time: your profile shows your bankroll and how much it has grown. Credits cannot be bought or sold and have no money value.
 
 ### Free play: 38 games
 Every game can be played by you, by your pupil with **"Let the pupil play"**, or by your AI with **"Let my AI play"**.
@@ -117,7 +121,7 @@ Tournaments are **poker only** (Texas Hold'em, Omaha, Five Card Draw, Seven Card
 - At poker the blinds double every 10 hands until one player is left (400 hands at most); at blackjack 25 rounds are played and the most chips win. At the end there is a **leaderboard** with prizes and experience.
 
 ### Among friends, in the browser
-- **Multiplayer for about 15 friends** at once, with chat and a list of who is where.
+- **Tables with friends** through an invite code (see "How it works"), with table chat.
 - It is a **web app**: it opens in the browser on PC or phone, with nothing to install.
 - **Automatic language:** Italian if the device is in Italian, English otherwise.
 - The **"Customise"** button on the floor and profile remembers which panels each player wants to see.
@@ -128,6 +132,10 @@ Tournaments are **poker only** (Texas Hold'em, Omaha, Five Card Draw, Seven Card
 3. Go to the **Cheat's workshop**, teach your pupil and train it in **Training**, with the help of your AI.
 4. Try some games on the casino floor, then enter your pupil in a poker or blackjack **tournament** and watch it play.
 
-### How it runs online
-`index.html` (GitHub Pages) opens the casino at the address written in `url.json`. The server (`app/` folder, Node, no external libraries) runs in GitHub Actions and is reached through a tunnel. Credits, pupils and tournaments are saved to the `dati` branch every 5 minutes and when the server changes shift. The repository is public, so player names and virtual credits are public too.
-At home without internet you can use the `app` folder with `Avvia Il Vecchio Baro.cmd` (Node.js required).
+### How it works
+- The casino is a fixed site on **GitHub Pages**, always on: it opens from the link and everything runs in the browser, with no server and nothing to install.
+- **Credits, pupils, tournaments and settings stay on your device** (in the browser). If you change phone or PC you start again; if you clear the browser data you lose them.
+- **Playing with friends:** on the casino floor, in the **"Play with friends"** panel, whoever wants to play picks a table and creates an **invite code**. The friend pastes it and the app prepares an **answer code** to send back; as soon as the host pastes it, the friend is at the table. The link is direct between the two browsers: whoever created the table is the host and must keep the app open. Whoever joins brings chips from their own balance and takes them back when they leave. One invite is for one friend: create a new invite for each other friend.
+- There is no shared leaderboard: everyone sees their own.
+- A public Google STUN server is used only to find the route between the two browsers; no game data passes through it. On some very closed networks (for example company networks) the direct link may not work.
+- Home-network version: Lorenzo's PC also keeps `Avvia Il Vecchio Baro.cmd` (Node.js required), with one host for everyone.

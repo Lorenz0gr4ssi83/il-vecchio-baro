@@ -2,6 +2,7 @@
 import { t, tt, errore, numero, LINGUA } from "./i18n.js";
 import { esc, avatar, AVATAR, zona, grafico, fiche, carta } from "./grafica.js";
 import { sezioneMiaIA, boxAllenamento, giocaPartitaIA, mossaTavoloIA, rispondiTorneo, iaAttiva, configIA } from "./miaia.js";
+const TA = (it, en) => (LINGUA === "it" ? it : en);
 
 const $ = (s, el = document) => el.querySelector(s);
 const app = $("#app");
@@ -16,8 +17,27 @@ let vistaTorneo = null;
 let scartiScelti = new Set();
 let tavoloIA = false; // ai tavoli tra giocatori decide la mia IA
 
-// ---------------------------------------------------------------- comunicazione col server
+// ---------------------------------------------------------------- comunicazione col banco
+// STATICO: sito su GitHub Pages, il banco gira in questo browser (locale.js) e i dati restano sul dispositivo.
+// Altrimenti: server Node avviato con "Avvia Il Vecchio Baro.cmd".
+const STATICO = !!window.BARO_STATICO;
+let LOCALE = null;
+// tavolo di un amico (codice d'invito): le chiamate di quel tavolo vanno al suo browser, vedi amici.js
+let REMOTO = null;
+const ascoltatoriExtra = {};
+export function riceviEvento(tipo, dati) { (ascoltatoriExtra[tipo] || []).forEach((f) => f({ data: JSON.stringify(dati) })); }
+export function impostaRemoto(r) { REMOTO = r; }
+
 async function api(percorso, corpo, metodo) {
+  if (REMOTO && REMOTO.gestisce(percorso)) return REMOTO.api(percorso, corpo, metodo);
+  if (STATICO) {
+    if (!LOCALE) LOCALE = await (await import("./locale.js")).avviaLocale();
+    try { return await LOCALE.api(percorso, corpo, metodo, TOKEN); }
+    catch (e) {
+      if (e.codice === 401) { localStorage.removeItem("baro_token"); TOKEN = null; vai("ingresso"); }
+      throw e;
+    }
+  }
   let r;
   try {
     r = await fetch(percorso, { method: metodo || (corpo ? "POST" : "GET"), headers: { "Content-Type": "application/json", "x-token": TOKEN || "" },
@@ -39,7 +59,13 @@ const prova = (fn) => async (...a) => { try { await fn(...a); } catch (e) { avvi
 
 function collegaEventi() {
   if (fonte) fonte.close();
-  fonte = new EventSource("/api/eventi?token=" + encodeURIComponent(TOKEN));
+  for (const k of Object.keys(ascoltatoriExtra)) delete ascoltatoriExtra[k];
+  const vera = STATICO ? LOCALE.sorgente(TOKEN) : new EventSource("/api/eventi?token=" + encodeURIComponent(TOKEN));
+  // gli stessi ascoltatori ricevono anche gli eventi del tavolo di un amico (riceviEvento)
+  fonte = {
+    addEventListener(tipo, f) { vera.addEventListener(tipo, f); (ascoltatoriExtra[tipo] ||= []).push(f); },
+    close() { vera.close(); },
+  };
   fonte.addEventListener("sala", (e) => {
     const d = JSON.parse(e.data);
     if (SALA) Object.assign(SALA, d);
@@ -176,6 +202,7 @@ function disegnaSala() {
     const aperti = (SALA.tornei || []).filter((x) => x.stato === "iscrizioni" || x.stato === "in_corso").slice(0, 8);
     lato.push(`<section class="pannello"><h2>${t("tornei")}</h2>${aperti.map((x) => `<div class="riga-torneo" data-torneo="${x.id}"><b>${esc(nomeGiocoTorneo(x.gioco))}</b> · ${t("statoT", x.stato)} · ${x.iscritti.length}/8</div>`).join("") || `<p class="vuoto">${t("nessuno")}</p>`}</section>`);
   }
+  if (STATICO) lato.unshift(`<section class="pannello" id="box-amici"></section>`);
   if (visibile("sala", "chat")) lato.push(pannelloChat("sala"));
   $("#corpo").innerHTML = `<div class="barra-azioni"><button class="secondario piccolo" id="pers">${t("personalizza")}</button></div><div class="griglia-sala"><div>${pann.join("")}</div><div class="colonna">${lato.join("")}</div></div>`;
   $("#pers").onclick = bottonePersonalizza("sala", PANNELLI_SALA, disegnaSala);
@@ -183,6 +210,7 @@ function disegnaSala() {
   $("#corpo").querySelectorAll("[data-tavolo]").forEach((b) => (b.onclick = () => vai("tavolo", b.dataset.tavolo)));
   $("#corpo").querySelectorAll("[data-torneo]").forEach((b) => (b.onclick = () => vai("torneo", b.dataset.torneo)));
   collegaChat("sala");
+  if (STATICO) disegnaAmici($("#box-amici"));
 }
 
 function nomeGiocoTorneo(id) {
@@ -355,7 +383,7 @@ function disegnaPannelloTavolo() {
     tavoloIA = e.target.checked;
     if (tavoloIA) { $("#allievo-posto").checked = false; await api(`/api/tavolo/${id}/allievo`, { attivo: false }); mossaTavoloIA(IO, vistaTavolo, api); }
   });
-  $("#alzati").onclick = prova(async () => { await api(`/api/tavolo/${id}/alzati`, {}); aggiornaIo(); });
+  $("#alzati").onclick = prova(async () => { await api(`/api/tavolo/${id}/alzati`, {}); if (REMOTO && REMOTO.tavolo === id) await esciDaAmico(); aggiornaIo(); });
   disegnaAzioniTavolo();
 }
 function disegnaAzioniTavolo() {
@@ -638,3 +666,87 @@ async function schermoProfilo() {
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-vai]"); if (b && !b.onclick) vai(b.dataset.vai); });
 document.title = t("titolo");
 mostra();
+
+// ---------------------------------------------------------------- gioca con gli amici (versione su GitHub Pages)
+// Chi crea l'invito fa da banco: il tavolo gira nel suo browser. Chi entra con il codice porta gettoni dal suo saldo.
+let bancoAmici = null;
+async function disegnaAmici(box) {
+  if (!box) return;
+  if (REMOTO) {
+    box.innerHTML = `<h2>${TA("Gioca con gli amici", "Play with friends")}</h2><p>${TA("Sei al tavolo di", "You are at the table of")} <b>${esc(REMOTO.banco)}</b>.</p>
+      <button id="am-torna">${TA("Torna al tavolo", "Back to the table")}</button>`;
+    $("#am-torna", box).onclick = () => vai("tavolo", REMOTO.tavolo);
+    return;
+  }
+  const opz = SALA.tavoli.map((x) => `<option value="${x.id}">${esc(tt(x.nome))}</option>`).join("");
+  box.innerHTML = `<h2>${TA("Gioca con gli amici", "Play with friends")}</h2>
+    <p class="spiega">${TA("Collegamento diretto tra browser: chi crea l'invito fa da banco e deve tenere l'app aperta. Ognuno tiene i suoi crediti sul suo dispositivo.",
+      "Direct link between browsers: whoever creates the invite is the host and must keep the app open. Everyone keeps their credits on their own device.")}</p>
+    <h3>${TA("Crea un tavolo e invita", "Create a table and invite")}</h3>
+    <label>${TA("Tavolo", "Table")}<select id="am-tavolo">${opz}</select></label>
+    <button id="am-crea">${TA("Crea codice d'invito", "Create invite code")}</button>
+    <div id="am-invito" hidden><p class="spiega">${TA("1. Manda questo codice all'amico. 2. Incolla qui il codice di risposta che ti rimanda. 3. Premi «Collega».",
+      "1. Send this code to your friend. 2. Paste here the answer code they send back. 3. Press \"Connect\".")}</p>
+      <textarea id="am-codice" rows="3" readonly></textarea><button class="secondario piccolo" id="am-copia">${TA("Copia", "Copy")}</button>
+      <textarea id="am-risposta" rows="3" placeholder="${TA("Codice di risposta dell'amico", "Friend's answer code")}"></textarea>
+      <button id="am-collega">${TA("Collega", "Connect")}</button></div>
+    <h3>${TA("Entra con un codice", "Join with a code")}</h3>
+    <textarea id="am-entra-codice" rows="3" placeholder="${TA("Incolla il codice d'invito", "Paste the invite code")}"></textarea>
+    <label>${TA("Gettoni da portare al tavolo", "Chips to bring to the table")}<input type="number" id="am-gettoni" min="100" max="5000" value="${Math.min(500, Math.max(100, IO.crediti))}"></label>
+    <button id="am-entra">${TA("Prepara la risposta", "Prepare the answer")}</button>
+    <div id="am-risp" hidden><p class="spiega">${TA("Manda questo codice di risposta a chi ti ha invitato: appena lo incolla entri al tavolo.", "Send this answer code to whoever invited you: as soon as they paste it you join the table.")}</p>
+      <textarea id="am-risp-codice" rows="3" readonly></textarea><button class="secondario piccolo" id="am-risp-copia">${TA("Copia", "Copy")}</button>
+      <p class="attesa" id="am-stato">${TA("In attesa del collegamento…", "Waiting for the connection…")}</p></div>`;
+  const copia = async (sel) => { const x = $(sel, box); try { await navigator.clipboard.writeText(x.value); avviso(TA("Copiato", "Copied"), "info"); } catch { x.select(); } };
+  let idInvito = null;
+  $("#am-crea", box).onclick = prova(async () => {
+    if (!bancoAmici) bancoAmici = (await import("./amici.js")).creaBancoAmici(LOCALE);
+    const r = await bancoAmici.nuovoInvito($("#am-tavolo", box).value, IO.nome);
+    idInvito = r.id;
+    $("#am-codice", box).value = r.codice;
+    $("#am-invito", box).hidden = false;
+  });
+  $("#am-copia", box).onclick = () => copia("#am-codice");
+  $("#am-risp-copia", box).onclick = () => copia("#am-risp-codice");
+  $("#am-collega", box).onclick = prova(async () => {
+    const nome = await bancoAmici.accettaRisposta(idInvito, $("#am-risposta", box).value);
+    avviso(TA(`${nome} è collegato al tavolo`, `${nome} is connected to the table`), "info");
+    $("#am-invito", box).hidden = true; $("#am-risposta", box).value = "";
+  });
+  $("#am-entra", box).onclick = prova(async () => {
+    const gettoni = Math.floor(Number($("#am-gettoni", box).value));
+    if (!(gettoni >= 100 && gettoni <= 5000)) throw new Error("gettoni_fuori_limiti");
+    if (gettoni > IO.crediti) throw new Error("crediti_insufficienti");
+    const conn = await (await import("./amici.js")).entraConCodice($("#am-entra-codice", box).value, IO.nome);
+    $("#am-risp-codice", box).value = conn.codiceRisposta;
+    $("#am-risp", box).hidden = false;
+    await conn.aperto;
+    // i gettoni escono dal mio saldo e arrivano al tavolo dell'amico
+    LOCALE.movimento(TOKEN, -gettoni, "tavolo di " + conn.banco);
+    await conn.entra(gettoni);
+    // dal banco dell'amico arrivano solo il tavolo e la chat (la sala e i crediti restano quelli di questo dispositivo)
+    conn.suEvento((tipo, dati) => { if (tipo === "tavolo" || tipo === "chat") riceviEvento(tipo, dati); });
+    impostaRemoto(conn);
+    await api(`/api/tavolo/${conn.tavolo}/siedi`, { gettoni });
+    avviso(TA(`Sei al tavolo di ${conn.banco}`, `You are at ${conn.banco}'s table`), "info");
+    aggiornaIo();
+    vai("tavolo", conn.tavolo);
+  });
+}
+
+// mi alzo dal tavolo dell'amico: aspetto la fine della mano e riprendo i gettoni nel mio saldo
+async function esciDaAmico() {
+  const conn = REMOTO;
+  for (let i = 0; i < 40; i++) {
+    const s = await conn.saldo();
+    if (!s.seduto) {
+      if (s.crediti > 0) LOCALE.movimento(TOKEN, s.crediti, "ritorno dal tavolo di " + conn.banco);
+      break;
+    }
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  impostaRemoto(null);
+  conn.chiudi();
+  avviso(TA("Gettoni tornati nel tuo saldo", "Chips back in your balance"), "info");
+  vai("sala");
+}
