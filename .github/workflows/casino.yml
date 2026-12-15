@@ -68,13 +68,25 @@ jobs:
           sleep 5
           diagnosi "server avviato"
           curl -sL -o cf https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 && chmod +x cf
+          # tunnel pubblico: prima Cloudflare (trycloudflare); se in 90 secondi non risponde, localhost.run via ssh
           pubblica() {
             : > /tmp/cf.log
             nohup ./cf tunnel --no-autoupdate --url http://localhost:8080 > /tmp/cf.log 2>&1 &
             CF=$!
             URL=""
-            for i in $(seq 1 60); do URL=$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' /tmp/cf.log | head -1); [ -n "$URL" ] && break; sleep 2; done
-            for i in $(seq 1 60); do curl -sf -o /dev/null "$URL/api/info" && break; sleep 3; done
+            for i in $(seq 1 30); do URL=$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' /tmp/cf.log | head -1); [ -n "$URL" ] && break; sleep 2; done
+            OK=no
+            for i in $(seq 1 30); do curl -sf -m 5 -o /dev/null "$URL/api/info" && OK=si && break; sleep 3; done
+            if [ "$OK" != "si" ]; then
+              kill $CF 2>/dev/null
+              : > /tmp/lhr.log
+              nohup ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -R 80:localhost:8080 nokey@localhost.run > /tmp/lhr.log 2>&1 < /dev/null &
+              CF=$!
+              URL=""
+              for i in $(seq 1 30); do URL=$(grep -o 'https://[a-z0-9-]*\.lhr\.life' /tmp/lhr.log | head -1); [ -n "$URL" ] && break; sleep 2; done
+              for i in $(seq 1 30); do curl -sf -m 5 -o /dev/null "$URL/api/info" && break; sleep 3; done
+              cp /tmp/lhr.log /tmp/cf.log 2>/dev/null
+            fi
             echo "Link: $URL"
             for k in 1 2 3; do
               git -C pagina pull -q --rebase
