@@ -1,7 +1,7 @@
 // Il Vecchio Baro - interfaccia nel browser
-import { t, tt, errore, numero, LINGUA } from "./i18n.js?v=mxp4ajd0";
-import { esc, avatar, AVATAR, zona, grafico, fiche, carta } from "./grafica.js?v=mxp4ajd0";
-import { sezioneMiaIA, boxAllenamento, giocaPartitaIA, mossaTavoloIA, rispondiTorneo, iaAttiva, configIA } from "./miaia.js?v=mxp4ajd0";
+import { t, tt, errore, numero, LINGUA } from "./i18n.js?v=mxp4n2ul";
+import { esc, avatar, AVATAR, zona, grafico, fiche, carta } from "./grafica.js?v=mxp4n2ul";
+import { sezioneMiaIA, boxAllenamento, giocaPartitaIA, mossaTavoloIA, rispondiTorneo, iaAttiva, configIA } from "./miaia.js?v=mxp4n2ul";
 const TA = (it, en) => (LINGUA === "it" ? it : en);
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -31,7 +31,7 @@ export function impostaRemoto(r) { REMOTO = r; }
 async function api(percorso, corpo, metodo) {
   if (REMOTO && REMOTO.gestisce(percorso)) return REMOTO.api(percorso, corpo, metodo);
   if (STATICO) {
-    if (!LOCALE) LOCALE = await (await import("./locale.js?v=mxp4ajd0")).avviaLocale();
+    if (!LOCALE) LOCALE = await (await import("./locale.js?v=mxp4n2ul")).avviaLocale();
     try { return await LOCALE.api(percorso, corpo, metodo, TOKEN); }
     catch (e) {
       if (e.codice === 401) { localStorage.removeItem("baro_token"); TOKEN = null; vai("ingresso"); }
@@ -407,11 +407,15 @@ function disegnaAzioniTavolo() {
     scartiScelti = new Set();
   })));
 }
+// carte già disegnate al tavolo: a ogni aggiornamento si anima solo quella appena uscita (le altre restano visibili)
+let carteViste = new Set();
 function disegnaTavoloVista() {
   const f = $("#feltro");
   if (!f || !vistaTavolo) return;
   const scarti = vistaTavolo.mioTurno && vistaTavolo.azioni.some((a) => a.carte);
-  f.innerHTML = vistaTavolo.vista.zone.map((z) => zona(z, { mioPosto: vistaTavolo.mioPosto, scarti, scelte: scartiScelti })).join("") + `<div class="messaggio">${esc(tt(vistaTavolo.vista.messaggio))}</div>`;
+  const nuove = new Set();
+  f.innerHTML = vistaTavolo.vista.zone.map((z) => zona(z, { mioPosto: vistaTavolo.mioPosto, scarti, scelte: scartiScelti, viste: carteViste, nuove })).join("") + `<div class="messaggio">${esc(tt(vistaTavolo.vista.messaggio))}</div>`;
+  carteViste = nuove;
   if (scarti) f.querySelectorAll(".posto.mio [data-carta]").forEach((c) => (c.onclick = () => { const k = c.dataset.carta; scartiScelti.has(k) ? scartiScelti.delete(k) : scartiScelti.add(k); disegnaTavoloVista(); }));
   const pannello = $("#pannello-tavolo");
   const era = pannello && pannello.dataset.seduto;
@@ -700,7 +704,7 @@ async function disegnaAmici(box) {
   const copia = async (sel) => { const x = $(sel, box); try { await navigator.clipboard.writeText(x.value); avviso(TA("Copiato", "Copied"), "info"); } catch { x.select(); } };
   let idInvito = null;
   $("#am-crea", box).onclick = prova(async () => {
-    if (!bancoAmici) bancoAmici = (await import("./amici.js?v=mxp4ajd0")).creaBancoAmici(LOCALE);
+    if (!bancoAmici) bancoAmici = (await import("./amici.js?v=mxp4n2ul")).creaBancoAmici(LOCALE);
     const r = await bancoAmici.nuovoInvito($("#am-tavolo", box).value, IO.nome);
     idInvito = r.id;
     $("#am-codice", box).value = r.codice;
@@ -717,7 +721,7 @@ async function disegnaAmici(box) {
     const gettoni = Math.floor(Number($("#am-gettoni", box).value));
     if (!(gettoni >= 100 && gettoni <= 5000)) throw new Error("gettoni_fuori_limiti");
     if (gettoni > IO.crediti) throw new Error("crediti_insufficienti");
-    const conn = await (await import("./amici.js?v=mxp4ajd0")).entraConCodice($("#am-entra-codice", box).value, IO.nome);
+    const conn = await (await import("./amici.js?v=mxp4n2ul")).entraConCodice($("#am-entra-codice", box).value, IO.nome);
     $("#am-risp-codice", box).value = conn.codiceRisposta;
     $("#am-risp", box).hidden = false;
     await conn.aperto;

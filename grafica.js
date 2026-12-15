@@ -1,5 +1,5 @@
 // Disegni vettoriali (SVG) di carte, dadi, ruote, rulli, tessere, avatar e grafici. Nessuna immagine esterna.
-import { tt, t, numero } from "./i18n.js?v=mxp4ajd0";
+import { tt, t, numero } from "./i18n.js?v=mxp4n2ul";
 
 const SEMI = { S: "♠", H: "♥", D: "♦", C: "♣" };
 const NOME_VALORE = { T: "10" };
@@ -152,7 +152,8 @@ export function zona(z, opz = {}) {
   const nota = z.nota ? `<div class="zona-nota">${esc(tt(z.nota))}</div>` : "";
   switch (z.tipo) {
     case "carte":
-      return `<div class="zona zona-carte">${titolo}<div class="fila">${(z.carte || []).map((c, i) => `<span class="entra" style="animation-delay:${i * 90}ms">${carta(c, { clic: opz.scarti, scelta: opz.scelte && opz.scelte.has(c) })}</span>`).join("")}</div>${nota}</div>`;
+      // ai tavoli (opz.viste) entrano con l'animazione solo le carte nuove: quelle già sul tavolo restano ferme e visibili
+      return `<div class="zona zona-carte">${titolo}<div class="fila">${(z.carte || []).map((c, i) => { const k = `${z.titolo ? tt(z.titolo) : ""}|${i}|${c}`; if (opz.nuove) opz.nuove.add(k); const s = opz.viste && opz.viste.has(k) ? `<span>` : `<span class="entra" style="animation-delay:${i * 90}ms">`; return `${s}${carta(c, { clic: opz.scarti, scelta: opz.scelte && opz.scelte.has(c) })}</span>`; }).join("")}</div>${nota}</div>`;
     case "dadi":
       return `<div class="zona">${titolo}<div class="fila">${(z.valori || []).map((v, i) => dado(v, i)).join("")}</div>${nota}</div>`;
     case "ruota":

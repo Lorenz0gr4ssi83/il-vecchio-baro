@@ -1,7 +1,7 @@
 // Palestra nel browser: gira in un worker, così la pagina resta libera mentre l'allievo si allena.
-import { caricaGiochi } from "./lib/giochi/index.js?v=mxp4ajd0";
-import { caricaTavoli } from "./lib/tavoli/index.js?v=mxp4ajd0";
-import { palestraBlackjack, palestraTavolo } from "./lib/palestra.js?v=mxp4ajd0";
+import { caricaGiochi } from "./lib/giochi/index.js?v=mxp4n2ul";
+import { caricaTavoli } from "./lib/tavoli/index.js?v=mxp4n2ul";
+import { palestraBlackjack, palestraTavolo } from "./lib/palestra.js?v=mxp4n2ul";
 
 self.onmessage = async (e) => {
   const { gioco, profili, lezioni, mani, livello, avversari, seme } = e.data;

@@ -1,7 +1,7 @@
 // Schermate di "La mia IA": configurazione nel profilo, allenamento (API o copia-incolla), IA che gioca.
-import { LINGUA, tt } from "./i18n.js?v=mxp4ajd0";
-import { esc } from "./grafica.js?v=mxp4ajd0";
-import { FORNITORI, leggiConfig, salvaConfig, cancellaConfig, attiva, chiedi, estraiJSON, SISTEMA_ALLENATORE, testoAllenamento, applicaModifiche, mossaIA } from "./ia.js?v=mxp4ajd0";
+import { LINGUA, tt } from "./i18n.js?v=mxp4n2ul";
+import { esc } from "./grafica.js?v=mxp4n2ul";
+import { FORNITORI, leggiConfig, salvaConfig, cancellaConfig, attiva, chiedi, estraiJSON, SISTEMA_ALLENATORE, testoAllenamento, applicaModifiche, mossaIA } from "./ia.js?v=mxp4n2ul";
 
 const T = (it, en) => (LINGUA === "it" ? it : en);
 const $ = (s, el = document) => el.querySelector(s);
