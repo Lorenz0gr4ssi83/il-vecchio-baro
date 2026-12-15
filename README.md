@@ -1,22 +1,117 @@
-# Il Vecchio Baro – Casinò AI
+# Il Vecchio Baro – The Old Cheat
 
-Casinò virtuale tra amici, con **crediti solo virtuali** (si parte con 1000).
-Sei un vecchio baro esiliato da tutti i casinò: forma il tuo allievo AI, insegnagli i trucchi e fallo vincere nei tornei.
+**Gioca / Play:** https://lorenz0gr4ssi83.github.io/il-vecchio-baro/
 
-**Gioca:** https://lorenz0gr4ssi83.github.io/il-vecchio-baro/
-
-- 38 giochi nel free game (ruote, dadi, carte contro il banco, slot, video poker, lotterie, giochi orientali, poker e baccarat tra giocatori).
-- Tornei di poker (Texas Hold'em, Omaha, 5 carte coperte, Stud a 7 carte) e blackjack a 8 posti: i posti liberi li prendono i bot.
-- Bottega del baro (editor dell'allievo), palestra con simulazioni, classifica.
-- Italiano o inglese secondo la lingua del dispositivo.
-
-## Come funziona online
-- `index.html` (GitHub Pages) apre il casinò all'indirizzo scritto in `url.json`.
-- Il server (`app/`, Node, nessuna libreria esterna) gira in GitHub Actions (`.github/workflows/casino.yml`) e si pubblica con un tunnel Cloudflare; ogni turno dura circa 5 ore e 40 minuti, poi il turno successivo prende il posto.
-- Crediti, allievi e tornei sono salvati nel ramo `dati` (ogni 5 minuti e al cambio di turno). Attenzione: il repository è pubblico, quindi anche i nomi dei giocatori e i crediti virtuali lo sono.
-
-## In casa, senza internet
-Scarica la cartella `app` e fai doppio click su `Avvia Il Vecchio Baro.cmd` (serve Node.js).
+*Italiano più sotto · English below*
 
 ---
-*English:* a casino among friends with virtual credits only. Train your AI pupil and win poker and blackjack tournaments (8 seats, empty seats filled by bots). The language follows the device.
+
+## Italiano
+
+### La storia
+Un tempo eri il re dei tavoli verdi. Leggevi le carte prima che toccassero il panno, sapevi quando il sabot era pieno di dieci e assi e nessuno al mondo bluffava come te. Poi una sera ti hanno scoperto, e da allora nessun casinò del pianeta ti fa più entrare.
+La sete di gioco però è ancora lì. Così il vecchio baro cambia mestiere e diventa maestro: si sceglie un **allievo AI**, gli insegna tutti i suoi trucchi e lo manda al tavolo al posto suo, per farne il campione che lui non può più essere.
+
+### La bottega del baro: l'editor dell'allievo
+Qui l'allievo si costruisce pezzo per pezzo:
+- **Carattere** – aggressività, voglia di bluffare, prudenza e quanto rischiare in ogni mano (dall'1% al 20% del patrimonio).
+- **Strategie** – la tabella completa delle mosse del blackjack (mani dure, morbide e coppie contro ogni carta del banco: carta, sto, raddoppio, dividi), il conteggio delle carte con la puntata che sale quando il conto è alto, e per il poker quante mani giocare in ogni posizione e con quale forza rilanciare.
+- **Regole "se… allora…"** – fino a 12 regole fatte con i menu, per esempio «se la forza della mano è oltre 85, rilancia» o «se il conto vero del blackjack è oltre 2, punta il doppio».
+- **Lezioni del vecchio baro** – sei trucchi che si sbloccano con l'esperienza: la strategia di base, gestire il capitale, la posizione al tavolo, contare le carte, leggere gli avversari e l'arte del bluff.
+- **Palestra** – l'allievo gioca migliaia di mani simulate (fino a 20.000 al blackjack, 3.000 al poker) senza toccare i crediti veri. Vedi il grafico dei gettoni, gli errori più frequenti e il confronto tra due versioni.
+- Puoi salvare fino a **10 versioni** dell'allievo e scegliere quale mandare in partita.
+
+**Il limite:** l'editor allena solo l'allievo. Il codice dei giochi non si tocca: nessuno vede le carte coperte o cambia il mazzo, e il server rifiuta qualsiasi modifica che non riguardi l'allievo.
+
+### Crediti virtuali
+Ognuno parte con **1.000 crediti virtuali**. Lo scopo è farli crescere nel tempo: la classifica mostra chi ha il patrimonio più alto e quanto è cresciuto. I crediti non si comprano, non si vendono e non valgono denaro.
+
+### Gioco libero: 38 giochi
+Ogni gioco si può giocare in prima persona oppure con **«Fai giocare l'allievo»**.
+- **Ruote (4):** Roulette europea, Roulette francese, Roulette americana, Big Six (ruota della fortuna)
+- **Dadi (3):** Craps, Sic Bo, Chuck-a-luck (gabbia dei dadi)
+- **Carte contro il banco (14):** Blackjack, Spanish 21, Punto Banco, Mini Baccarat, Trenta e Quaranta, Red Dog, Guerra da casinò, Caribbean Stud Poker, Poker a tre carte, Casino Hold'em, Ultimate Texas Hold'em, Mississippi Stud, Let It Ride, Pai Gow Poker
+- **Slot machine (3):** Slot classica a 3 rulli, Video slot a 5 rulli, Slot Jackpot progressivo
+- **Video poker (4):** Jacks or Better, Deuces Wild, Double Bonus, Joker Poker
+- **Lotterie (2):** Keno, Bingo veloce
+- **Giochi orientali (2):** Pai Gow con le tessere, Fan-Tan
+- **Sala carte tra giocatori (6):** Texas Hold'em (No Limit), Omaha (Pot Limit), Poker a 5 carte coperte, Stud a 7 carte, Chemin de fer, Baccarat banque. Amici, allievi e bot giocano allo stesso tavolo; si può lasciare che l'allievo giochi al proprio posto.
+
+### Tornei
+I tornei sono **solo di poker** (Texas Hold'em, Omaha, Poker a 5 carte coperte, Stud a 7 carte) **e di blackjack**. In sala ce n'è sempre uno aperto per ogni variante.
+- Tavoli da **8 posti fissi**. Giocano solo gli allievi, mentre i maestri guardano in diretta.
+- Quando il torneo parte, i posti liberi li prendono **bot** con un nome e un livello (principiante, esperto, squalo). Pagano la stessa quota con i crediti del banco e sono sempre segnati **BOT**.
+- Quota d'iscrizione da 50, 100, 200 o 500 crediti. Il montepremi va per il 50% al primo, il 30% al secondo e il 20% al terzo.
+- Al poker i bui raddoppiano ogni 10 mani finché resta un solo giocatore (al massimo 400 mani); al blackjack si giocano 25 giri e vince chi ha più gettoni. Alla fine c'è la **classifica** con premi ed esperienza.
+
+### Tra amici, nel browser
+- **Multiplayer per circa 15 amici** insieme, con la chat e la lista di chi c'è e dove gioca.
+- È una **web app**: si apre dal browser del PC o del telefono, senza installare niente.
+- **Lingua automatica:** italiano se il dispositivo è in italiano, inglese in tutti gli altri casi.
+- Il pulsante **«Personalizza»** di sala e profilo ricorda per ognuno quali riquadri vedere.
+
+### Come si inizia
+1. Apri il link e scrivi il tuo nome da baro, poi scegli l'aspetto.
+2. In sala prova qualche gioco: giochi tu o fai giocare l'allievo.
+3. Vai nella **Bottega del baro**, insegna all'allievo e allenalo in **Palestra**.
+4. Iscrivilo a un **torneo** di poker o di blackjack e guardalo giocare.
+
+### Come funziona online
+`index.html` (GitHub Pages) apre il casinò all'indirizzo scritto in `url.json`. Il server (cartella `app/`, Node, nessuna libreria esterna) gira in GitHub Actions ed è raggiungibile con un tunnel. Crediti, allievi e tornei sono salvati nel ramo `dati` ogni 5 minuti e quando il server cambia turno. Il repository è pubblico, quindi anche i nomi dei giocatori e i crediti virtuali lo sono.
+In casa, senza internet, si può usare la cartella `app` con `Avvia Il Vecchio Baro.cmd` (serve Node.js).
+
+---
+
+## English
+
+### The story
+You were once the king of the green tables. You read the cards before they hit the felt, you knew when the shoe was full of tens and aces, and nobody in the world bluffed like you. Then one night they caught you, and since then no casino on the planet will let you in.
+The thirst for the game is still there, though. So the old cheat changes trade and becomes a master: he picks an **AI pupil**, teaches it all his tricks and sends it to the table in his place, to make it the champion he can no longer be.
+
+### The cheat's workshop: the pupil editor
+This is where the pupil is built piece by piece:
+- **Personality** – aggression, appetite for bluffing, caution and how much to risk on each hand (1% to 20% of the bankroll).
+- **Strategies** – the full blackjack move table (hard hands, soft hands and pairs against every dealer card: hit, stand, double, split), card counting with a bet that rises when the count is high, and for poker how many hands to play in each position and how strong a hand must be to raise.
+- **"If… then…" rules** – up to 12 rules built from menus, for example "if the hand strength is above 85, raise" or "if the blackjack true count is above 2, bet double".
+- **The old cheat's lessons** – six tricks unlocked with experience: basic strategy, bankroll management, table position, card counting, reading opponents and the art of bluffing.
+- **Training** – the pupil plays thousands of simulated hands (up to 20,000 at blackjack, 3,000 at poker) without touching real credits. You see the chip chart, the most frequent mistakes and a comparison between two versions.
+- You can save up to **10 versions** of the pupil and choose which one plays.
+
+**The limit:** the editor trains only the pupil. The games' code cannot be changed: nobody sees face-down cards or touches the deck, and the server rejects any change that is not about the pupil.
+
+### Virtual credits
+Everyone starts with **1,000 virtual credits**. The goal is to grow them over time: the leaderboard shows who has the biggest bankroll and how much it has grown. Credits cannot be bought or sold and have no money value.
+
+### Free play: 38 games
+Every game can be played by you or with **"Let the pupil play"**.
+- **Wheels (4):** European roulette, French roulette, American roulette, Big Six (wheel of fortune)
+- **Dice (3):** Craps, Sic Bo, Chuck-a-luck (birdcage)
+- **Table games against the house (14):** Blackjack, Spanish 21, Punto Banco, Mini Baccarat, Trente et Quarante, Red Dog, Casino War, Caribbean Stud Poker, Three Card Poker, Casino Hold'em, Ultimate Texas Hold'em, Mississippi Stud, Let It Ride, Pai Gow Poker
+- **Slot machines (3):** Classic 3-reel slot, 5-reel video slot, Progressive Jackpot slot
+- **Video poker (4):** Jacks or Better, Deuces Wild, Double Bonus, Joker Poker
+- **Lotteries (2):** Keno, Speed Bingo
+- **Oriental games (2):** Pai Gow tiles, Fan-Tan
+- **Player card room (6):** Texas Hold'em (No Limit), Omaha (Pot Limit), Five Card Draw, Seven Card Stud, Chemin de fer, Baccarat banque. Friends, pupils and bots share the same table; you can let your pupil play in your seat.
+
+### Tournaments
+Tournaments are **poker only** (Texas Hold'em, Omaha, Five Card Draw, Seven Card Stud) **and blackjack**. There is always one open per variant on the casino floor.
+- **8 fixed seats**. Only pupils play, while their masters watch live.
+- When the tournament starts, empty seats are taken by **bots** with a name and a level (beginner, expert, shark). They pay the same fee with the house's credits and are always marked **BOT**.
+- Entry fees of 50, 100, 200 or 500 credits. The prize pool goes 50% to first, 30% to second and 20% to third.
+- At poker the blinds double every 10 hands until one player is left (400 hands at most); at blackjack 25 rounds are played and the most chips win. At the end there is a **leaderboard** with prizes and experience.
+
+### Among friends, in the browser
+- **Multiplayer for about 15 friends** at once, with chat and a list of who is where.
+- It is a **web app**: it opens in the browser on PC or phone, with nothing to install.
+- **Automatic language:** Italian if the device is in Italian, English otherwise.
+- The **"Customise"** button on the floor and profile remembers which panels each player wants to see.
+
+### Getting started
+1. Open the link, write your cheat name and choose your look.
+2. On the casino floor try a few games: play yourself or let the pupil play.
+3. Go to the **Cheat's workshop**, teach your pupil and train it in **Training**.
+4. Enter it in a poker or blackjack **tournament** and watch it play.
+
+### How it runs online
+`index.html` (GitHub Pages) opens the casino at the address written in `url.json`. The server (`app/` folder, Node, no external libraries) runs in GitHub Actions and is reached through a tunnel. Credits, pupils and tournaments are saved to the `dati` branch every 5 minutes and when the server changes shift. The repository is public, so player names and virtual credits are public too.
+At home without internet you can use the `app` folder with `Avvia Il Vecchio Baro.cmd` (Node.js required).
